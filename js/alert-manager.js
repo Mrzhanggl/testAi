@@ -1,0 +1,29 @@
+class AlertManager {
+  static getInstance(){ if(!window.__qm_alert_mgr) window.__qm_alert_mgr = new AlertManager(); return window.__qm_alert_mgr; }
+  constructor(){ this.rules=[]; this.history=[]; this.channels={ page:true, sound:true, email:false, webhook:false }; this.cfg={ email:'', webhook:'' }; this.bc=null; try{ this.bc=new BroadcastChannel('qm-alerts'); if(this.bc) this.bc.onmessage=(e)=>{ this._applyMessage(e.data); } }catch(_){} this._load(); window.addEventListener('monitor:update',(e)=>{ try{ this._evalMonitor(e.detail||{}); }catch(_){} }); window.addEventListener('arbitrage:update',(e)=>{ try{ this._evalArb(e.detail||[]); }catch(_){} }); window.addEventListener('trading:update',(e)=>{ try{ this._evalTrading(e.detail||{}); }catch(_){} }); window.addEventListener('state:market',(e)=>{ try{ this._evalMarket(e.detail||{}); }catch(_){} }); }
+  _load(){ try{ const r=JSON.parse(localStorage.getItem('alert_rules')||'[]'); const h=JSON.parse(localStorage.getItem('alert_history')||'[]'); const c=JSON.parse(localStorage.getItem('alert_channels')||'{}'); const g=JSON.parse(localStorage.getItem('alert_cfg')||'{}'); this.rules=Array.isArray(r)?r:[]; this.history=Array.isArray(h)?h:[]; this.channels=Object.assign(this.channels,c||{}); this.cfg=Object.assign(this.cfg,g||{}); if(this.rules.length===0) this._seedRules(); }catch(_){} }
+  _save(){ try{ localStorage.setItem('alert_rules', JSON.stringify(this.rules)); localStorage.setItem('alert_history', JSON.stringify(this.history.slice(0,500))); localStorage.setItem('alert_channels', JSON.stringify(this.channels)); localStorage.setItem('alert_cfg', JSON.stringify(this.cfg)); }catch(_){} }
+  _seedRules(){ this.rules=[ { id:'r1', name:'错误高于阈值', src:'monitor', metric:'errors', op:'>=', value:5, level:'critical', channels:['page','sound'] }, { id:'r2', name:'API平均耗时过高', src:'monitor', metric:'apiAvg', op:'>=', value:800, level:'warning', channels:['page'] }, { id:'r3', name:'套利机会', src:'arb', metric:'spread', op:'>=', value:0.004, level:'info', channels:['page','sound'] }, { id:'r4', name:'胜率过低', src:'trading', metric:'winRate', op:'<', value:30, level:'warning', channels:['page'] } ]; }
+  listRules(){ return this.rules.slice(); }
+  addRule(r){ r.id = r.id || ('r'+Date.now()+Math.random().toString(36).slice(2)); this.rules.push(r); this._save(); this._dispatch(); return r.id; }
+  removeRule(id){ const i=this.rules.findIndex(x=>x.id===id); if(i!==-1){ this.rules.splice(i,1); this._save(); this._dispatch(); return true; } return false; }
+  setChannels(ch){ this.channels=Object.assign(this.channels, ch||{}); this._save(); this._dispatch(); }
+  setConfig(cfg){ this.cfg=Object.assign(this.cfg, cfg||{}); this._save(); this._dispatch(); }
+  snapshot(){ return { rules:this.rules.slice(), history:this.history.slice(0,100), channels:this.channels, cfg:this.cfg }; }
+  _dispatch(){ try{ window.dispatchEvent(new CustomEvent('alerts:update', { detail: this.snapshot() })); if(this.bc) this.bc.postMessage({ type:'update', payload:this.snapshot() }); }catch(_){} }
+  _applyMessage(msg){ if(!msg||typeof msg!=='object') return; if(msg.type==='update'){ try{ const p=msg.payload||{}; }catch(_){} } }
+  _cmp(val, op, thr){ if(!isFinite(val)) return false; if(op==='>=') return val>=thr; if(op==='>') return val>thr; if(op==='<=') return val<=thr; if(op==="<") return val<thr; if(op==='==') return val==thr; return false; }
+  _fire(level, title, detail){ const item={ ts:Date.now(), level, title, detail }; this.history.unshift(item); this._save(); this._notify(item); this._dispatch(); }
+  trigger(level, title, detail){ this._fire(level, title, detail); }
+  _notify(item){ try{ if(this.channels.page){ if(typeof showNotification==='function'){ showNotification(`${item.level.toUpperCase()} ${item.title}`, item.level==='critical'?'error':item.level==='warning'?'warning':'info'); } } }catch(_){} try{ if(this.channels.sound){ this._beep(); } }catch(_){} try{ if(this.channels.email && this.cfg.email){ fetch('/api/notify/email', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ to:this.cfg.email, subject:item.title, body:item.detail }) }); } }catch(_){} try{ if(this.channels.webhook && this.cfg.webhook){ fetch(this.cfg.webhook, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(item) }); } }catch(_){} }
+  _beep(){ try{ const ctx = new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(); const g=ctx.createGain(); o.type='sine'; o.frequency.setValueAtTime(880, ctx.currentTime); o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(0.001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime+0.01); o.start(); setTimeout(()=>{ g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.25); o.stop(ctx.currentTime+0.3); }, 50); }catch(_){} }
+  _evalMonitor(snap){ const sum=snap.summary||{}; for(const r of this.rules){ if(r.src!=='monitor') continue; const v = sum[r.metric]||0; if(this._cmp(v, r.op, r.value)) this._fire(r.level, r.name, `监控 ${r.metric}=${v} 触发`); }
+  }
+  _evalArb(list){ for(const r of this.rules){ if(r.src!=='arb') continue; for(const opp of (list||[])){ const v = opp[r.metric]||0; if(this._cmp(v, r.op, r.value)) this._fire(r.level, r.name, `套利 ${opp.symbol} ${opp.buy}->${opp.sell} spread=${(opp.spread*100).toFixed(2)}%`); } }
+  }
+  _evalTrading(snap){ const perf=(snap&&snap.perf)||{}; for(const r of this.rules){ if(r.src!=='trading') continue; const v = perf[r.metric]||0; if(this._cmp(v, r.op, r.value)) this._fire(r.level, r.name, `交易 ${r.metric}=${v}`); }
+  }
+  _evalMarket(_){ }
+}
+
+window.AlertManager = AlertManager

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>策略回测 - 智能交易</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@2.29.3/index.min.js"></script>
+</head>
+<body>
+    <div class="strategy-backtesting-container">
+        <!-- Header -->
+        <header class="backtesting-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <button class="btn-back" onclick="window.location.href='strategy-parameters.html'">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h1>策略回测</h1>
+                    <span class="strategy-name">BTC/USDT 趋势跟踪策略</span>
+                </div>
+                <div class="header-right">
+                    <div class="progress-indicator">
+                        <div class="progress-step completed">1</div>
+                        <div class="progress-step completed">2</div>
+                        <div class="progress-step completed">3</div>
+                        <div class="progress-step completed">4</div>
+                        <div class="progress-step active">5</div>
+                        <div class="progress-step">6</div>
+                    </div>
+                    <span class="step-label">回测分析</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="backtesting-main">
+            <!-- Backtesting Configuration Panel -->
+            <section class="backtesting-config">
+                <div class="config-card">
+                    <h3><i class="fas fa-cog"></i> 回测配置</h3>
+                    <div class="config-grid">
+                        <div class="config-item">
+                            <label>回测时间范围</label>
+                            <div class="date-range">
+                                <input type="date" id="startDate" value="2024-01-01">
+                                <span>至</span>
+                                <input type="date" id="endDate" value="2024-11-01">
+                            </div>
+                        </div>
+                        <div class="config-item">
+                            <label>初始资金</label>
+                            <div class="input-group">
+                                <input type="number" id="initialCapital" value="10000" min="1000" step="1000">
+                                <span class="input-suffix">USDT</span>
+                            </div>
+                        </div>
+                        <div class="config-item">
+                            <label>交易手续费</label>
+                            <div class="input-group">
+                                <input type="number" id="tradingFee" value="0.1" min="0" max="1" step="0.01">
+                                <span class="input-suffix">%</span>
+                            </div>
+                        </div>
+                        <div class="config-item">
+                            <label>滑点</label>
+                            <div class="input-group">
+                                <input type="number" id="slippage" value="0.05" min="0" max="1" step="0.01">
+                                <span class="input-suffix">%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="config-actions">
+                        <button class="btn btn-primary" id="startBacktest">
+                            <i class="fas fa-play"></i>
+                            开始回测
+                        </button>
+                        <button class="btn btn-secondary" id="stopBacktest" disabled>
+                            <i class="fas fa-stop"></i>
+                            停止回测
+                        </button>
+                        <button class="btn btn-outline" id="resetBacktest">
+                            <i class="fas fa-redo"></i>
+                            重置
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Backtesting Progress -->
+            <section class="backtesting-progress" id="backtestingProgress" style="display: none;">
+                <div class="progress-card">
+                    <div class="progress-header">
+                        <h3><i class="fas fa-chart-line"></i> 回测进行中</h3>
+                        <span class="progress-status" id="progressStatus">准备数据...</span>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <span class="progress-text" id="progressText">0%</span>
+                    </div>
+                    <div class="progress-details">
+                        <div class="progress-item">
+                            <span class="label">已处理数据</span>
+                            <span class="value" id="processedData">0</span>
+                        </div>
+                        <div class="progress-item">
+                            <span class="label">剩余时间</span>
+                            <span class="value" id="remainingTime">计算中...</span>
+                        </div>
+                        <div class="progress-item">
+                            <span class="label">当前价格</span>
+                            <span class="value" id="currentPrice">$0</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Results Overview -->
+            <section class="results-overview" id="resultsOverview" style="display: none;">
+                <div class="overview-card">
+                    <h3><i class="fas fa-chart-bar"></i> 回测结果概览</h3>
+                    <div class="metrics-grid">
+                        <div class="metric-card positive">
+                            <div class="metric-icon">
+                                <i class="fas fa-dollar-sign"></i>
+                            </div>
+                            <div class="metric-content">
+                                <span class="metric-label">总收益</span>
+                                <span class="metric-value" id="totalReturn">+2,847.50</span>
+                                <span class="metric-unit">USDT</span>
+                            </div>
+                        </div>
+                        <div class="metric-card positive">
+                            <div class="metric-icon">
+                                <i class="fas fa-percentage"></i>
+                            </div>
+                            <div class="metric-content">
+                                <span class="metric-label">收益率</span>
+                                <span class="metric-value" id="returnRate">+28.48%</span>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <div class="metric-content">
+                                <span class="metric-label">最大回撤</span>
+                                <span class="metric-value" id="maxDrawdown">-5.23%</span>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-trophy"></i>
+                            </div>
+                            <div class="metric-content">
+                                <span class="metric-label">胜率</span>
+                                <span class="metric-value" id="winRate">67.8%</span>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-exchange-alt"></i>
+                            </div>
+                            <div class="metric-content">
+                                <span class="metric-label">交易次数</span>
+                                <span class="metric-value" id="tradeCount">156</span>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-balance-scale"></i>
+                            </div>
+                            <div class="metric-content">
+                                <span class="metric-label">盈亏比</span>
+                                <span class="metric-value" id="profitFactor">1.85</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Section -->
+            <section class="charts-section" id="chartsSection" style="display: none;">
+                <div class="charts-container">
+                    <!-- Equity Curve -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3><i class="fas fa-chart-area"></i> 权益曲线</h3>
+                            <div class="chart-controls">
+                                <button class="chart-btn active" data-chart="equity">权益</button>
+                                <button class="chart-btn" data-chart="returns">收益</button>
+                                <button class="chart-btn" data-chart="drawdown">回撤</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="equityChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Trade Distribution -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3><i class="fas fa-chart-pie"></i> 交易分布</h3>
+                            <div class="chart-controls">
+                                <button class="chart-btn active" data-chart="pie">饼图</button>
+                                <button class="chart-btn" data-chart="bar">柱状图</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="tradeDistributionChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Monthly Returns -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3><i class="fas fa-calendar-alt"></i> 月度收益</h3>
+                            <div class="chart-controls">
+                                <button class="chart-btn active" data-chart="heatmap">热力图</button>
+                                <button class="chart-btn" data-chart="bar">柱状图</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="monthlyReturnsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Trade History -->
+            <section class="trade-history" id="tradeHistory" style="display: none;">
+                <div class="history-card">
+                    <div class="history-header">
+                        <h3><i class="fas fa-history"></i> 交易记录</h3>
+                        <div class="history-controls">
+                            <div class="filter-group">
+                                <select id="tradeTypeFilter">
+                                    <option value="all">全部交易</option>
+                                    <option value="win">盈利交易</option>
+                                    <option value="loss">亏损交易</option>
+                                </select>
+                                <select id="timeRangeFilter">
+                                    <option value="all">全部时间</option>
+                                    <option value="week">最近一周</option>
+                                    <option value="month">最近一月</option>
+                                    <option value="quarter">最近三月</option>
+                                </select>
+                            </div>
+                            <div class="search-group">
+                                <input type="text" id="tradeSearch" placeholder="搜索交易...">
+                                <button class="btn btn-outline" id="exportTrades">
+                                    <i class="fas fa-download"></i>
+                                    导出
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="history-table-container">
+                        <table class="history-table" id="tradeTable">
+                            <thead>
+                                <tr>
+                                    <th>时间</th>
+                                    <th>交易对</th>
+                                    <th>方向</th>
+                                    <th>开仓价</th>
+                                    <th>平仓价</th>
+                                    <th>数量</th>
+                                    <th>收益</th>
+                                    <th>收益率</th>
+                                    <th>持仓时间</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tradeTableBody">
+                                <!-- Trade data will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pagination" id="tradePagination">
+                        <!-- Pagination will be added here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Risk Analysis -->
+            <section class="risk-analysis" id="riskAnalysis" style="display: none;">
+                <div class="risk-card">
+                    <h3><i class="fas fa-shield-alt"></i> 风险分析</h3>
+                    <div class="risk-grid">
+                        <div class="risk-item">
+                            <div class="risk-header">
+                                <span class="risk-label">VaR (95%)</span>
+                                <span class="risk-value negative">-3.2%</span>
+                            </div>
+                            <div class="risk-bar">
+                                <div class="risk-fill" style="width: 32%"></div>
+                            </div>
+                        </div>
+                        <div class="risk-item">
+                            <div class="risk-header">
+                                <span class="risk-label">夏普比率</span>
+                                <span class="risk-value positive">1.45</span>
+                            </div>
+                            <div class="risk-bar">
+                                <div class="risk-fill positive" style="width: 72%"></div>
+                            </div>
+                        </div>
+                        <div class="risk-item">
+                            <div class="risk-header">
+                                <span class="risk-label">索提诺比率</span>
+                                <span class="risk-value positive">2.1</span>
+                            </div>
+                            <div class="risk-bar">
+                                <div class="risk-fill positive" style="width: 84%"></div>
+                            </div>
+                        </div>
+                        <div class="risk-item">
+                            <div class="risk-header">
+                                <span class="risk-label">卡尔马比率</span>
+                                <span class="risk-value positive">5.45</span>
+                            </div>
+                            <div class="risk-bar">
+                                <div class="risk-fill positive" style="width: 90%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Action Buttons -->
+            <section class="action-buttons">
+                <div class="actions-card">
+                    <div class="action-group">
+                        <button class="btn btn-primary" id="optimizeStrategy">
+                            <i class="fas fa-magic"></i>
+                            参数优化
+                        </button>
+                        <button class="btn btn-secondary" id="compareStrategy">
+                            <i class="fas fa-balance-scale"></i>
+                            策略对比
+                        </button>
+                        <button class="btn btn-outline" id="saveReport">
+                            <i class="fas fa-save"></i>
+                            保存报告
+                        </button>
+                    </div>
+                    <div class="action-group">
+                        <button class="btn btn-success" id="deployStrategy" onclick="window.location.href='strategy-deployment.html'">
+                            <i class="fas fa-rocket"></i>
+                            部署策略
+                        </button>
+                        <button class="btn btn-outline" onclick="window.location.href='strategy-parameters.html'">
+                            <i class="fas fa-arrow-left"></i>
+                            返回上一步
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="strategy-backtesting.js"></script>
+</body>
+</html>

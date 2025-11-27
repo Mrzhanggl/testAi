@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>订单流可视化测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #1a1d29;
+            color: #e0e0e0;
+        }
+        .test-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .test-section {
+            background: #2a2d3a;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #3a3d4a;
+        }
+        .test-result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success {
+            background: rgba(46, 213, 115, 0.2);
+            border: 1px solid #2ed573;
+            color: #2ed573;
+        }
+        .error {
+            background: rgba(255, 71, 87, 0.2);
+            border: 1px solid #ff4757;
+            color: #ff4757;
+        }
+        .info {
+            background: rgba(255, 193, 7, 0.2);
+            border: 1px solid #ffc107;
+            color: #ffc107;
+        }
+        .footprint-demo {
+            background: #1a1d29;
+            border: 1px solid #3a3d4a;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .footprint-row {
+            display: grid;
+            grid-template-columns: 80px 1fr 80px;
+            gap: 8px;
+            padding: 4px 0;
+            border-bottom: 1px solid #3a3d4a;
+            align-items: center;
+        }
+        .footprint-time {
+            text-align: center;
+            color: #888;
+        }
+        .footprint-price-levels {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .price-level {
+            display: grid;
+            grid-template-columns: 80px 1fr;
+            gap: 8px;
+            padding: 2px 4px;
+            border-radius: 2px;
+        }
+        .price-level-price {
+            text-align: right;
+            font-weight: bold;
+        }
+        .price-level-volume {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .bid-volume {
+            color: #2ed573 !important;
+            font-weight: bold;
+        }
+        .ask-volume {
+            color: #ff4757 !important;
+            font-weight: bold;
+        }
+        .footprint-delta {
+            text-align: center;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .controls {
+            margin: 20px 0;
+        }
+        .controls input, .controls button {
+            margin: 5px;
+            padding: 8px 12px;
+            border: 1px solid #3a3d4a;
+            border-radius: 4px;
+            background: #2a2d3a;
+            color: #e0e0e0;
+        }
+        .controls button {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .controls button:hover {
+            background: #3a3d4a;
+        }
+        .controls button.active {
+            background: #4a90e2;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>订单流数据可视化模块测试</h1>
+        
+        <div class="test-section">
+            <h2>功能测试</h2>
+            <div id="function-tests"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>足迹图演示</h2>
+            <div class="controls">
+                <button onclick="generateDemoData()">生成演示数据</button>
+                <button onclick="clearDemo()">清除数据</button>
+                <label>价格步长: <input type="number" id="price-step-demo" value="0.1" step="0.01" min="0.01"></label>
+                <label>成交量阈值: <input type="number" id="volume-threshold-demo" value="1000" step="100" min="0"></label>
+            </div>
+            <div id="footprint-demo" class="footprint-demo"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Delta计算演示</h2>
+            <div id="delta-demo"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>交互功能测试</h2>
+            <div id="interaction-tests"></div>
+        </div>
+    </div>
+
+    <script>
+        // 测试函数
+        function runFunctionTests() {
+            const results = document.getElementById('function-tests');
+            results.innerHTML = '';
+            
+            // 测试订单流数据生成
+            try {
+                const mockKlineData = generateMockKlineData();
+                const orderFlowData = generateOrderFlowData(mockKlineData, 0.1);
+                
+                if (orderFlowData.length > 0 && orderFlowData[0].time && orderFlowData[0].priceLevels) {
+                    addTestResult('订单流数据生成', true, `成功生成 ${orderFlowData.length} 条数据`);
+                } else {
+                    addTestResult('订单流数据生成', false, '数据结构不正确');
+                }
+            } catch (error) {
+                addTestResult('订单流数据生成', false, error.message);
+            }
+            
+            // 测试Delta计算
+            try {
+                const testData = {
+                    priceLevels: [
+                        { price: 43250.1, bidVolume: 1500, askVolume: 800 },
+                        { price: 43250.2, bidVolume: 1200, askVolume: 1100 },
+                        { price: 43250.3, bidVolume: 900, askVolume: 1400 }
+                    ]
+                };
+                const delta = calculateDelta(testData);
+                if (delta === (1500 + 1200 + 900) - (800 + 1100 + 1400)) {
+                    addTestResult('Delta计算', true, `计算正确: ${delta}`);
+                } else {
+                    addTestResult('Delta计算', false, `计算错误: ${delta}`);
+                }
+            } catch (error) {
+                addTestResult('Delta计算', false, error.message);
+            }
+            
+            // 测试价格级别高亮
+            try {
+                const level = { bidVolume: 2000, askVolume: 500 };
+                const shouldHighlight = shouldHighlightLevel(level, 1500, 800);
+                if (shouldHighlight) {
+                    addTestResult('价格级别高亮', true, '正确识别高成交量级别');
+                } else {
+                    addTestResult('价格级别高亮', false, '未能正确识别高成交量级别');
+                }
+            } catch (error) {
+                addTestResult('价格级别高亮', false, error.message);
+            }
+        }
+        
+        function addTestResult(testName, success, message) {
+            const result = document.createElement('div');
+            result.className = `test-result ${success ? 'success' : 'error'}`;
+            result.innerHTML = `<strong>${testName}:</strong> ${message}`;
+            document.getElementById('function-tests').appendChild(result);
+        }
+        
+        // 生成模拟K线数据
+        function generateMockKlineData() {
+            const data = [];
+            const basePrice = 43250;
+            const now = Date.now();
+            
+            for (let i = 0; i < 10; i++) {
+                const time = now - (9 - i) * 60000; // 每分钟一条数据
+                const open = basePrice + (Math.random() - 0.5) * 100;
+                const high = open + Math.random() * 50;
+                const low = open - Math.random() * 50;
+                const close = low + Math.random() * (high - low);
+                const volume = Math.random() * 10000 + 1000;
+                
+                data.push({
+                    time: new Date(time),
+                    open,
+                    high,
+                    low,
+                    close,
+                    volume
+                });
+            }
+            
+            return data;
+        }
+        
+        // 生成订单流数据（简化版）
+        function generateOrderFlowData(klineData, priceStep) {
+            return klineData.map(candle => {
+                const priceLevels = [];
+                const startPrice = Math.min(candle.open, candle.close);
+                const endPrice = Math.max(candle.open, candle.close);
+                const priceRange = endPrice - startPrice;
+                const levels = Math.max(5, Math.floor(priceRange / priceStep));
+                
+                for (let i = 0; i < levels; i++) {
+                    const price = startPrice + (i * priceStep);
+                    const bidVolume = Math.floor(Math.random() * 2000 + 100);
+                    const askVolume = Math.floor(Math.random() * 2000 + 100);
+                    
+                    priceLevels.push({
+                        price,
+                        bidVolume,
+                        askVolume
+                    });
+                }
+                
+                const delta = priceLevels.reduce((sum, level) => 
+                    sum + (level.bidVolume - level.askVolume), 0
+                );
+                
+                return {
+                    time: candle.time,
+                    priceLevels,
+                    delta
+                };
+            });
+        }
+        
+        // 计算Delta
+        function calculateDelta(data) {
+            return data.price

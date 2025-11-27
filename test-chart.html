@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chart Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #1e222d;
+            color: #d1d4dc;
+            font-family: Arial, sans-serif;
+        }
+        .chart-container {
+            width: 800px;
+            height: 400px;
+            background: #1e222d;
+            border: 1px solid #2a2e39;
+            margin: 20px 0;
+        }
+        #chart {
+            width: 100%;
+            height: 100%;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success { background: #26a69a; }
+        .error { background: #ef5350; }
+        .info { background: #2a2e39; }
+        button {
+            padding: 8px 16px;
+            margin: 5px;
+            background: #2a2e39;
+            color: #d1d4dc;
+            border: 1px solid #363a45;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #363a45;
+        }
+    </style>
+</head>
+<body>
+    <h1>K线图表测试页面</h1>
+    
+    <div id="status" class="status info">正在检测图表库...</div>
+    
+    <div>
+        <button onclick="testKlinecharts()">测试 KLineCharts</button>
+        <button onclick="testFallback()">测试备用图表</button>
+        <button onclick="clearChart()">清除图表</button>
+    </div>
+    
+    <div class="chart-container">
+        <div id="chart"></div>
+    </div>
+    
+    <div id="log"></div>
+
+    <!-- KLineChart Library -->
+    <script src="https://cdn.jsdelivr.net/npm/klinecharts@9.8.6/dist/klinecharts.min.js"></script>
+    <script>
+        // Fallback if CDN fails
+        if (typeof klinecharts === 'undefined') {
+            document.write('<script src="https://unpkg.com/klinecharts@9.8.6/dist/klinecharts.min.js"><\/script>');
+        }
+        
+        // Local fallback implementation
+        if (typeof klinecharts === 'undefined') {
+            window.klinecharts = {
+                init: function(container, options) {
+                    console.log('Using local fallback klinecharts implementation');
+                    return {
+                        applyNewData: function(data) {
+                            console.log('Fallback chart received data:', data.length, 'candles');
+                            // Create canvas and draw simple chart
+                            const canvas = document.createElement('canvas');
+                            canvas.width = container.offsetWidth;
+                            canvas.height = container.offsetHeight;
+                            canvas.style.backgroundColor = '#1e222d';
+                            container.appendChild(canvas);
+                            
+                            const ctx = canvas.getContext('2d');
+                            drawSimpleChart(ctx, canvas.width, canvas.height, data);
+                        }
+                    };
+                }
+            };
+        }
+    </script>
+    
+    <script>
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `status ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logDiv.appendChild(entry);
+            console.log(message);
+        }
+        
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+        
+        // Test KLineCharts library
+        function testKlinecharts() {
+            try {
+                log('开始测试 KLineCharts...');
+                
+                if (typeof klinecharts === 'undefined') {
+                    log('KLineCharts 库未加载', 'error');
+                    updateStatus('KLineCharts 库未加载', 'error');
+                    return;
+                }
+                
+                log('KLineCharts 库已加载', 'success');
+                
+                const chartContainer = document.getElementById('chart');
+                if (!chartContainer) {
+                    log('图表容器未找到', 'error');
+                    return;
+                }
+                
+                log('初始化图表...');
+                const chart = klinecharts.init(chartContainer, {
+                    styles: {
+                        grid: { show: true },
+                        candle: { type: 'candle_solid' }
+                    }
+                });
+                
+                log('生成测试数据...');
+                const data = generateTestData();
+                log(`生成了 ${data.length} 条数据`);
+                
+                chart.applyNewData(data);
+                log('数据已应用到图表', 'success');
+                updateStatus('KLineCharts 测试成功', 'success');
+                
+            } catch (error) {
+                log(`KLineCharts 测试失败: ${error.message}`, 'error');
+                updateStatus(`KLineCharts 测试失败: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+        
+        // Test fallback chart
+        function testFallback() {
+            try {
+                log('开始测试备用图表...');
+                clearChart();
+                
+                const chartContainer = document.getElementById('chart');
+                if (!chartContainer) {
+                    log('图表容器未找到', 'error');
+                    return;
+                }
+                
+                // Create canvas
+                const canvas = document.createElement('canvas');
+                canvas.width = chartContainer.offsetWidth;
+                canvas.height = chartContainer.offsetHeight;
+                canvas.style.backgroundColor = '#1e222d';
+                chartContainer.appendChild(canvas);
+                
+                const ctx = canvas.getContext('2d');
+                log('Canvas 创建成功');
+                
+                // Draw simple chart
+                drawSimpleChart(ctx, canvas.width, canvas.height);
+                log('备用图表绘制完成', 'success');
+                updateStatus('备用图表测试成功', 'success');
+                
+            } catch (error) {
+                log(`备用图表测试失败: ${error.message}`, 'error');
+                updateStatus(`备用图表测试失败: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+        
+        // Clear chart
+        function clearChart() {
+            const chartContainer = document.getElementById('chart');
+            chartContainer.innerHTML = '';
+            log('图表已清除');
+            updateStatus('图表已清除', 'info');
+        }
+        
+        // Generate test data
+        function generateTestData() {
+            const data = [];
+            const now = Date.now();
+            let basePrice = 50000;
+            
+            for (let i = 100; i >= 0; i--) {
+                const timestamp = now - i * 3600000;
+                const randomChange = (Math.random() - 0.5) * 1000;
+                const open = basePrice + randomChange;
+                const close = open + (Math.random() - 0.5) * 500;
+                const high = Math.max(open, close) + Math.random() * 200;
+                const low = Math.min(open, close) - Math.random() * 200;
+                const volume = Math.floor(Math.random() * 1000000) + 500000;
+                
+                data.push({
+                    timestamp: timestamp,
+                    open: parseFloat(open.toFixed(2)),
+                    high: parseFloat(high.toFixed(2)),
+                    low: parseFloat(low.toFixed(2)),
+                    close: parseFloat(close.toFixed(2)),
+                    volume: volume
+                });
+                
+                basePrice = close;
+            }
+            
+            return data;
+        }
+        
+        // Draw simple chart
+        function drawSimpleChart(ctx, width, height, data = null) {
+            if (!data) {
+                data = generateTestData();
+            }
+            const padding = 20;
+            const chartWidth = width - 2 * padding;
+            const chartHeight = height - 2 * padding;
+            
+            // Find min and max prices
+            const minPrice = Math.min(...data.map(d => d.low));
+            const maxPrice = Math.max(...data.map(d => d.high));
+            const priceRange = maxPrice - minPrice;
+            
+            // Draw candles
+            const candleWidth = chartWidth / data.length * 0.8;
+            data.forEach((candle, i) => {
+                const x = padding + (i + 0.5) * (chartWidth / data.length);
+                const open = padding + chartHeight - ((candle.open - minPrice) / priceRange) * chartHeight;
+                const close = padding + chartHeight - ((candle.close - minPrice) / priceRange) * chartHeight;
+                const high = padding + chartHeight - ((candle.high - minPrice) / priceRange) * chartHeight;
+                const low = padding + chartHeight - ((candle.low - minPrice) / priceRange) * chartHeight;
+                
+                const isUp = candle.close > candle.open;
+                const color = isUp ? '#26a69a' : '#ef5350';
+                
+                // Draw high-low line
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(x, high);
+                ctx.lineTo(x, low);
+                ctx.stroke();
+                
+                // Draw body
+                ctx.fillStyle = color;
+                const bodyHeight = Math.abs(close - open);
+                const bodyY = Math.min(open, close);
+                ctx.fillRect(x - candleWidth/2, bodyY, candleWidth, bodyHeight || 1);
+            });
+            
+            log(`绘制了 ${data.length} 个蜡烛图`);
+        }
+        
+        // Auto-test on load
+        window.addEventListener('load', function() {
+            log('页面加载完成');
+            log(`KLineCharts 可用: ${typeof klinecharts !== 'undefined'}`);
+            
+            if (typeof klinecharts !== 'undefined') {
+                updateStatus('KLineCharts 库已加载，点击按钮测试', 'success');
+            } else {
+                updateStatus('KLineCharts 库未加载，将使用备用图表', 'error');
+            }
+        });
+    </script>
+</body>
+</html>

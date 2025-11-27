@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Strategies</title>
+</head>
+<body>
+    <h1>Test Strategies Page</h1>
+    <div id="debug"></div>
+    <script>
+        document.getElementById('debug').innerHTML = 'Page loaded successfully!';
+        console.log('=== TEST STRATEGIES PAGE LOADED ===');
+        
+        // Check localStorage
+        const strategies = localStorage.getItem('strategies');
+        console.log('Strategies in localStorage:', strategies ? 'Found' : 'Not found');
+        if (strategies) {
+            console.log('Number of strategies:', JSON.parse(strategies).length);
+        }
+    </script>
+</body>
+</html>

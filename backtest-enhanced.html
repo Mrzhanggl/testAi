@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>策略回测 - 数字币货币AI</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      body {
+        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        background-attachment: fixed;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        padding: 0;
+        color: #1f2937;
+      }
+      
+      .backtest-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+      
+      .backtest-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        padding: 30px;
+        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        border-radius: var(--border-radius);
+        color: white;
+        box-shadow: var(--shadow-medium);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+      
+      .backtest-header h1 {
+        margin: 0;
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(45deg, #fff, #f0f9ff);
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      
+      .backtest-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+      
+      .stat-card {
+        background: rgba(255, 255, 255, 0.98);
+        padding: 25px 20px;
+        border-radius: var(--border-radius-small);
+        box-shadow: var(--shadow-light);
+        text-align: center;
+        transition: var(--transition);
+        backdrop-filter: blur(10px);
+        border: 2px solid rgba(255, 255, 255, 0.4);
+      }
+      
+      .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-medium);
+      }
+      
+      .stat-value {
+        font-size: 28px;
+        font-weight: 800;
+        margin-bottom: 8px;
+        color: #1f2937;
+      }
+      
+      .stat-label {
+        font-size: 13px;
+        color: #4b5563;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        font-weight: 600;
+      }
+      
+      .positive { color: #059669; }
+      .negative { color: #dc2626; }
+      .neutral { color: #4b5563; }
+      
+      .backtest-grid {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+      
+      .config-panel {
+        background: rgba(255, 255, 255, 0.98);
+        border-radius: var(--border-radius-small);
+        padding: 30px;
+        box-shadow: var(--shadow-light);
+        backdrop-filter: blur(10px);
+        border: 2px solid rgba(255, 255, 255, 0.4);
+      }
+      
+      .panel-title {
+        font-size: 20px;
+        font-weight: 700;
+        margin-bottom: 25px;
+        color: #1f2937;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #e5e7eb;
+      }
+      
+      .form-group {
+        margin-bottom: 20px;
+      }
+      
+      .form-label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #374151;
+        font-size: 14px;
+      }
+      
+      .form-control {
+        width: 100%;
+        padding: 12px 16px;
+        border: 2px solid #e5e7eb;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        background: rgba(255, 255, 255, 0.9);
+      }
+      
+      .form-control:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+      }
+      
+      .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+      }
+      
+      .btn {
+        padding: 14px 28px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        backdrop-filter: blur(10px);
+        box-shadow: var(--shadow-light);
+      }
+      
+      .btn-primary {
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        color: white;
+        box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+      }
+      
+      .btn-success {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+      }
+      
+      .btn-warning {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: #92400e;
+        box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+      }
+      
+      .btn:hover {
+        transform: translateY(-3px) scale(1.05);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+      }
+      
+      .btn:active {
+        transform: translateY(-1px) scale(1.02);
+      }
+      
+      .results-panel {
+        background: rgba(255, 255, 255, 0.98);
+        border-radius: var(--border-radius-small);
+        padding: 30px;
+        box-shadow: var(--shadow-light);
+        backdrop-filter: blur(10px);
+        border: 2px solid rgba(255, 255, 255, 0.4);
+      }
+      
+      .chart-container {
+        background: rgba(255, 255, 255, 0.98);
+        border-radius: var(--border-radius-small);
+        padding: 30px;
+        box-shadow: var(--shadow-light);
+        margin-bottom: 20px;
+        backdrop-filter: blur(10px);
+        border: 2px solid rgba(255, 255, 255, 0.4);
+      }
+      
+      #equity-chart, #drawdown-chart {
+        width: 100%;
+        height: 300px;
+        border: 2px solid rgba(255, 255, 255, 0.4);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.5);
+      }
+      
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+      }
+      
+      .metric-item {
+        background: rgba(255, 255, 255, 0.95);
+        padding: 15px;
+        border-radius: 8px;
+        text-align: center;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        transition: all 0.3s ease;
+      }
+      
+      .metric-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      }
+      
+      .metric-value {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      
+      .metric-label {
+        font-size: 12px;
+        color: #6b7280;
+        font-weight: 500;
+      }
+      
+      .trade-list {
+        max-height: 400px;
+        overflow-y: auto;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.95);
+      }
+      
+      .trade-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 16px;
+        border-bottom: 1px solid #f3f4f6;
+        transition: background 0.2s ease;
+      }
+      
+      .trade-item:hover {
+        background: #f9fafb;
+      }
+      
+      .trade-item:last-child {
+        border-bottom: none;
+      }
+      
+      .trade-buy { border-left: 4px solid #10b981; }
+      .trade-sell { border-left: 4px solid #ef4444; }
+      
+      .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        z-index: 9999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        flex-direction: column;
+      }
+      
+      .loading-spinner {
+        width: 60px;
+        height: 60px;
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        border-top: 4px solid white;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 20px;
+      }
+      
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+      
+      .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: #6b7280;
+        background: rgba(255, 255, 255, 0.6);
+        border-radius: 8px;
+        margin: 20px 0;
+      }
+      
+      .empty-state-icon {
+        font-size: 48px;
+        margin-bottom: 16px;
+        opacity: 0.7;
+      }
+      
+      .notification {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 16px 20px;
+        border-radius: 8px;
+        color: white;
+        font-weight: 600;
+        z-index: 10000;
+        max-width: 300px;
+        word-wrap: break-word;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        transform: translateX(100%);
+        transition: transform 0.3s ease;
+      }
+      
+      .notification.show {
+        transform: translateX(0);
+      }
+      
+      .notification.success { background: linear-gradient(135deg, #10b981, #059669); }
+      .notification.error { background: linear-gradient(135deg, #ef4444, #dc2626); }
+      .notification.warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+      .notification.info { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+      
+      /* 响应式设计 */
+      @media (max-width: 1024px) {
+        .backtest-grid {
+          grid-template-columns: 1fr;
+        }
+        
+        .form-row {
+          grid-template-columns: 1fr;
+        }
+        
+        .metrics-grid {
+          grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        }
+      }
+      
+      @media (max-width: 768px) {
+        .backtest-header {
+          flex-direction: column;
+          text-align: center;
+          gap: 20px;
+        }
+        
+        .backtest-header h1 {
+          font-size: 2rem;
+        }
+        
+        .backtest-stats {
+          grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        }
+        
+        .config-panel, .results-panel {
+          padding: 20px;
+        }
+        
+        .btn {
+          padding: 12px 20px;
+          font-size: 13px;
+        }
+      }
+      
+      /* 深色主题支持 */
+      [data-theme="dark"] body {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        color: #f8fafc;
+      }
+      
+      [data-theme="dark"] .config-panel,
+      [data-theme="dark"] .results-panel,
+      [data-theme="dark"] .chart-container,
+      [data-theme="dark"] .stat-card,
+      [data-theme="dark"] .metric-item {
+        background: rgba(31, 41, 55, 0.98);
+        border-color: rgba(255, 255, 255, 0.1);
+        color: #f8fafc;
+      }
+      
+      [data-theme="dark"] .form-control {
+        background: rgba(17, 24, 39, 0.9);
+        border-color: #374151;
+        color: #f8fafc;
+      }
+      
+      [data-theme="dark"] .form-label,
+      [data-theme="dark"] .panel-title,
+      [data-theme="dark"] .stat-value,
+      [data-theme="dark"] .metric-value {
+        color: #f8fafc;
+      }
+      
+      [data-theme="dark"] .trade-list {
+        background: rgba(31, 41, 55, 0.95);
+        border-color: #374151;
+      }
+      
+      [data-theme="dark"] .trade-item {
+        border-bottom-color: #374151;
+      }
+      
+      [data-theme="dark"] .trade-item:hover {
+        background: rgba(55, 65, 81, 0.5);
+      }
+      
+      [data-theme="dark"] .empty-state {
+        background: rgba(31, 41, 55, 0.6);
+        color: #d1d5db;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="loading-overlay" id="loading-overlay">
+      <div class="loading-spinner"></div>
+      <div style="font-size: 18px; font-weight: 600;">正在运行回测...</div>
+      <div style="margin-top: 10px; opacity: 0.8;">请稍候，这可能需要几秒钟</div>
+    </div>
+    
+    <div class="backtest-container">
+      <!-- 页面头部 -->
+      <div class="backtest-header">
+        <div>
+          <h1>📈 策略回测中心</h1>
+          <p style="margin: 10px 0 0 0; opacity: 0.9; font-size: 1.1rem;">专业的交易策略回测与性能分析平台</p>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 2rem; font-weight: bold; font-family: 'Courier New', monospace;" id="current-time">--:--:--</div>
+          <div style="font-size: 13px; opacity: 0.8;">服务器时间</div>
+        </div>
+      </div>
+      
+      <!-- 回测统计卡片 -->
+      <div class="backtest-stats" id="backtest-stats">
+        <div class="stat-card">
+          <div class="stat-value neutral" id="total-backtests">0</div>
+          <div class="stat-label">总回测次数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value positive" id="profitable-rate">0%</div>
+          <div class="stat-label">盈利比例</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value neutral" id="avg-return">0.00%</div>
+          <div class="stat-label">平均收益率</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value neutral" id="best-return">0.00%</div>
+          <div class="stat-label">最佳收益</div>
+        </div>
+      </div>
+      
+      <!-- 主要回测区域 -->
+      <div class="backtest-grid">
+        <!-- 配置面板 -->
+        <div class="config-panel">
+          <div class="panel-title">
+            <span style="font-size: 24px;">⚙️</span>
+            <span>回测参数配置</span>
+          </div>
+          
+          <form id="backtest-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">交易对</label>
+                <select class="form-control" id="symbol" name="symbol">
+                  <option value="BTC/USDT">BTC/USDT</option>
+                  <option value="ETH/USDT">ETH/USDT</option>
+                  <option value="DOT/USDT">DOT/USDT</option>
+                  <option value="ADA/USDT">ADA/USDT</option>
+                  <option value="SOL/USDT">SOL/USDT</option>
+                  <option value="BNB/USDT">BNB/USDT</option>
+                  <option value="XRP/USDT">XRP/USDT</option>
+                </select>
+              </div>
+              
+              <div class="form-group">
+                <label class="form-label">时间周期</label>
+                <select class="form-control" id="interval" name="interval">
+                  <option value="1m">1分钟</option>
+                  <option value="5m">5分钟</option>
+                  <option value="15m">15分钟</option>
+                  <option value="1h" selected>1小时</option>
+                  <option value="4h">4小时</option>
+                  <option value="1d">1天</option>
+                  <option value="1w">1周</option>
+                </select>
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">初始资金 (USDT)</label>
+                <input type="number" class="form-control" id="capital" name="capital" value="10000" min="100" step="100" />
+              </div>
+              
+              <div class="form-group">
+                <label class="form-label">杠杆倍数</label>
+                <select class="form-control" id="leverage" name="leverage">
+                  <option value="1">1x (无杠杆)</option>
+                  <option value="2">2x</option>
+                  <option value="3">3x</option>
+                  <option value="5">5x</option>
+                  <option value="10">10x</option>
+                  <option value="20">20x</option>
+                </select>
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">数据周期</label>
+                <select class="form-control" id="data-range" name="dataRange">
+                  <option value="30">最近30天</option>
+                  <option value="90" selected>最近90天</option>
+                  <option value="180">最近180天</option>
+                  <option value="365">最近1年</option>
+                  <option value="730">最近2年</option>
+                </select>
+              </div>
+              
+              <div class="form-group">
+                <label class="form-label">手续费率 (%)</label>
+                <input type="number" class="form-control" id="fee-rate" name="feeRate" value="0.1" min="0" max="1" step="0.01" />
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label">策略选择</label>
+              <select class="form-control" id="strategy-type" name="strategyType">
+                <option value="sma-crossover">SMA交叉策略</option>
+                <option value="ema-crossover">EMA交叉策略</option>
+                <option value="rsi-mean-reversion">RSI均值回归</option>
+                <option value="macd-trend">MACD趋势策略</option>
+                <option value="bollinger-bands">布林带策略</option>
+                <option value="custom">自定义策略</option>
+              </select>
+            </div>
+            
+            <!-- 策略参数 -->
+            <div id="strategy-params">
+              <div class="panel-title" style="font-size: 16px; margin: 20px 0 15px 0;">
+                <span>策略参数</span>
+              </div>
+              
+              <div id="sma-params" class="strategy-params-group">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">快速SMA周期</label>
+                    <input type="number" class="form-control" name="smaFast" value="10" min="2" max="100" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">慢速SMA周期</label>
+                    <input type="number" class="form-control" name="smaSlow" value="30" min="5" max="200" />
+                  </div>
+                </div>
+              </div>
+              
+              <div id="rsi-params" class="strategy-params-group" style="display: none;">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">RSI周期</label>
+                    <input type="number" class="form-control" name="rsiPeriod" value="14" min="5" max="50" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">超买阈值</label>
+                    <input type="number" class="form-control" name="rsiOverbought" value="70" min="60" max="90" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">超卖阈值</label>
+                    <input type="number" class="form-control" name="rsiOversold" value="30" min="10" max="40" />
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 25px;">
+              <button type="submit" class="btn btn-success" style="flex: 1;">
+                🚀 开始回测
+              </button>
+              <button type="button" class="btn btn-warning" onclick="resetForm()" style="flex: 1;">
+                🔄 重置参数
+              </button>
+            </div>
+          </form>
+        </div>
+        
+        <!-- 结果面板 -->
+        <div class="results-panel">
+          <div class="panel-title">
+            <span style="font-size: 24px;">📊</span>
+            <span>回测结果</span>
+            <button class="btn btn-primary" onclick="exportResults()" style="margin-left: auto; font-size: 12px;">
+              📥 导出报告
+            </button>
+          </div>
+          
+          <div id="results-container">
+            <div class="empty-state">
+              <div class="empty-state-icon">📈</div>
+              <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">等待回测结果</div>
+              <div style="font-size: 14px; opacity: 0.7;">配置参数并点击"开始回测"运行策略分析</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 图表区域 -->
+      <div class="chart-container">
+        <div class="panel-title">
+          <span style="font-size: 24px;">📈</span>
+          <span>权益曲线与回撤分析</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+          <canvas id="equity-chart"></canvas>
+          <canvas id="drawdown-chart"></canvas>
+        </div>
+      </div>
+      
+      <!-- 详细指标 -->
+      <div class="chart-container">
+        <div class="panel-title">
+          <span style="font-size: 24px;">📋</span>
+          <span>详细性能指标</span>
+        </div>
+        <div class="metrics-grid" id="detailed-metrics">
+          <!-- 动态生成详细指标 -->
+        </div>
+      </div>
+      
+      <!-- 交易记录 -->
+      <div class="chart-container">
+        <div class="panel-title">
+          <span style="font-size: 24px;">💼</span>
+          <span>交易记录</span>
+          <span style="margin-left: auto; font-size: 14px; color: #6b7280;">
+            共 <span id="trade-count">0</span> 笔交易
+          </span>
+        </div>
+        <div class="trade-list" id="trade-list">
+          <div class="empty-state">
+            <div class="empty-state-icon">📊</div>
+            <div>暂无交易记录</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <script src="app.js"></script>
+    <script>
+      // 全局变量
+      let currentBacktest = null;
+      let backtestHistory = [];
+      
+      // 初始化
+      document.addEventListener('DOMContentLoaded', function() {
+        initializeBacktestPage();
+        updateTime();
+        setInterval(updateTime, 1000);
+      });
+      
+      function updateTime() {
+        const now = new Date();
+        document.getElementById('current-time').textContent = now.toLocaleTimeString('zh-CN');
+      }
+      
+      function initializeBacktestPage() {
+        // 策略类型切换
+        document.getElementById('strategy-type').addEventListener('change', function() {
+          showStrategyParams(this.value);
+        });
+        
+        // 表单提交
+        document.getElementById('backtest-form').addEventListener('submit', function(e) {
+          e.preventDefault();
+          runBacktest();
+        });
+        
+        // 初始化统计
+        updateBacktestStats();
+        
+        showNotification('🚀 回测平台已初始化完成', 'success');
+      }
+      
+      function showStrategyParams(strategyType) {
+        // 隐藏所有参数组
+        document.querySelectorAll('.strategy-params-group').forEach(group => {
+          group.style.display = 'none';
+        });
+        
+        // 显示对应的参数组
+        switch(strategyType) {
+          case 'sma-crossover':
+          case 'ema-crossover':
+            document.getElementById('sma-params').style.display = 'block';
+            break;
+          case 'rsi-mean-reversion':
+            document.getElementById('rsi-params').style.display = 'block';
+            break;
+          // 可以继续添加其他策略的参数
+        }
+      }
+      
+      async function runBacktest() {
+        const formData = new FormData(document.getElementById('backtest-form'));
+        const params = Object.fromEntries(formData);
+        
+        // 显示加载界面
+        showLoading(true);
+        
+        try {
+          // 模拟回测运行
+          const result = await simulateBacktest(params);
+          
+          currentBacktest = result;
+          backtestHistory.push(result);
+          
+          // 更新显示
+          displayResults(result);
+          updateCharts(result);
+          updateDetailedMetrics(result);
+          updateTradeList(result.trades);
+          updateBacktestStats();
+          
+          showNotification('✅ 回测完成！', 'success');
+          
+        } catch (error) {
+          console.error('回测失败:', error);
+          showNotification('❌ 回测失败: ' + error.message, 'error');
+        } finally {
+          showLoading(false);
+        }
+      }
+      
+      async function simulateBacktest(params) {
+        // 模拟API调用延迟
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // 生成模拟回测结果
+        const trades = generateMockTrades(params);
+        const equityCurve = generateEquityCurve(params.capital, trades);
+        const metrics = calculateMetrics(params.capital, trades, equityCurve);
+        
+        return {
+          id: Date.now().toString(),
+          params: params,
+          trades: trades,
+          equityCurve: equityCurve,
+          metrics: metrics,
+          timestamp: Date.now()
+        };
+      }
+      
+      function generateMockTrades(params) {
+        const trades = [];
+        const capital = parseFloat(params.capital);
+        const leverage = parseFloat(params.leverage || 1);
+        const feeRate = parseFloat(params.feeRate || 0.001);
+        
+        let currentCapital = capital;
+        const tradeCount = Math.floor(Math.random() * 50) + 20; // 20-70笔交易
+        
+        for (let i = 0; i < tradeCount; i++) {
+          const type = Math.random() > 0.5 ? 'buy' : 'sell';
+          const entryPrice = Math.random() * 50000 + 10000;
+          const exitPrice = entryPrice * (1 + (Math.random() - 0.5) * 0.2); // ±10%价格变化
+          const quantity = (currentCapital * 0.1 * leverage) / entryPrice; // 每次交易10%资金
+          
+          const entryFee = quantity * entryPrice * feeRate;
+          const exitFee = quantity * exitPrice * feeRate;
+          const grossProfit = type === 'buy' ? 
+            (exitPrice - entryPrice) * quantity : 
+            (entryPrice - exitPrice) * quantity;
+          const netProfit = grossProfit - entryFee - exitFee;
+          
+          currentCapital += netProfit;
+          
+          trades.push({
+            id: i + 1,
+            type: type,
+            entryPrice: entryPrice,
+            exitPrice: exitPrice,
+            quantity: quantity,
+            entryTime: new Date(Date.now() - (tradeCount - i) * 24 * 60 * 60 * 1000),
+            exitTime: new Date(Date.now() - (tradeCount - i - 1) * 24 * 60 * 60 * 1000),
+            grossProfit: grossProfit,
+            netProfit: netProfit,
+            fees: entryFee + exitFee,
+            capital: currentCapital
+          });
+        }
+        
+        return trades;
+      }
+      
+      function generateEquityCurve(initialCapital, trades) {
+        const curve = [{ x: 0, y: initialCapital }];
+        
+        trades.forEach((trade, index) => {
+          curve.push({
+            x: index + 1,
+            y: trade.capital
+          });
+        });
+        
+        return curve;
+      }
+      
+      function calculateMetrics(initialCapital, trades, equityCurve) {
+        const totalReturn = (trades[trades.length - 1].capital - initialCapital) / initialCapital;
+        const winningTrades = trades.filter(t => t.netProfit > 0);
+        const losingTrades = trades.filter(t => t.netProfit <= 0);
+        const winRate = winningTrades.length / trades.length;
+        
+        const totalProfit = winningTrades.reduce((sum, t) => sum + t.netProfit, 0);
+        const totalLoss = Math.abs(losingTrades.reduce((sum, t) => sum + t.netProfit, 0));
+        const profitFactor = totalLoss > 0 ? totalProfit / totalLoss : totalProfit > 0 ? 999 : 0;
+        
+        const returns = trades.map(t => t.netProfit / initialCapital);
+        const avgReturn = returns.reduce((sum, r) => sum + r, 0) / returns.length;
+        const volatility = Math.sqrt(returns.reduce((sum, r) => sum + Math.pow(r - avgReturn, 2), 0) / returns.length);
+        const sharpeRatio = volatility > 0 ? avgReturn / volatility * Math.sqrt(252) : 0; // 年化夏普比率
+        
+        const maxDrawdown = calculateMaxDrawdown(equityCurve.map(p => p.y));
+        const maxConsecutiveLosses = calculateMaxConsecutiveLosses(trades);
+        
+        return {
+          totalReturn: totalReturn * 100,
+          winRate: winRate * 100,
+          profitFactor: profitFactor,
+          sharpeRatio: sharpeRatio,
+          maxDrawdown: maxDrawdown * 100,
+          totalTrades: trades.length,
+          winningTrades: winningTrades.length,
+          losingTrades: losingTrades.length,
+          avgWin: winningTrades.length > 0 ? totalProfit / winningTrades.length : 0,
+          avgLoss: losingTrades.length > 0 ? totalLoss / losingTrades.length : 0,
+          maxConsecutiveLosses: maxConsecutiveLosses,
+          totalFees: trades.reduce((sum, t) => sum + t.fees, 0)
+        };
+      }
+      
+      function calculateMaxDrawdown(equityValues) {
+        let maxDrawdown = 0;
+        let peak = equityValues[0];
+        
+        for (let i = 1; i < equityValues.length; i++) {
+          if (equityValues[i] > peak) {
+            peak = equityValues[i];
+          }
+          
+          const drawdown = (peak - equityValues[i]) / peak;
+          if (drawdown > maxDrawdown) {
+            maxDrawdown = drawdown;
+          }
+        }
+        
+        return maxDrawdown;
+      }
+      
+      function calculateMaxConsecutiveLosses(trades) {
+        let maxConsecutive = 0;
+        let currentConsecutive = 0;
+        
+        trades.forEach(trade => {
+          if (trade.netProfit <= 0) {
+            currentConsecutive++;
+            if (currentConsecutive > maxConsecutive) {
+              maxConsecutive = currentConsecutive;
+            }
+          } else {
+            currentConsecutive = 0;
+          }
+        });
+        
+        return maxConsecutive;
+      }
+      
+      function displayResults(result) {
+        const container = document.getElementById('results-container');
+        const metrics = result.metrics;
+        
+        container.innerHTML = `
+          <div class="metrics-grid">
+            <div class="metric-item">
+              <div class="metric-value ${metrics.totalReturn >= 0 ? 'positive' : 'negative'}">
+                ${metrics.totalReturn.toFixed(2)}%
+              </div>
+              <div class="metric-label">总收益率</div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-value neutral">${metrics.winRate.toFixed(1)}%</div>
+              <div class="metric-label">胜率</div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-value neutral">${metrics.profitFactor.toFixed(2)}</div>
+              <div class="metric-label">盈亏比</div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-value ${metrics.sharpeRatio >= 1 ? 'positive' : 'neutral'}">
+                ${metrics.sharpeRatio.toFixed(2)}
+              </div>
+              <div class="metric-label">夏普比率</div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-value negative">${metrics.maxDrawdown.toFixed(2)}%</div>
+              <div class="metric-label">最大回撤</div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-value neutral">${metrics.totalTrades}</div>
+              <div class="metric-label">总交易数</div>
+            </div>
+          </div>
+        `;
+      }
+      
+      function updateCharts(result) {
+        drawEquityChart(result.equityCurve);
+        drawDrawdownChart(result.equityCurve);
+      }
+      
+      function drawEquityChart(equityCurve) {
+        const canvas = document.getElementById('equity-chart');
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.offsetWidth;
+        canvas.height = 300;
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        if (equityCurve.length === 0) return;
+        
+        const padding = 40;
+        const chartWidth = canvas.width - 2 * padding;
+        const chartHeight = canvas.height - 2 * padding;
+        
+        const minValue = Math.min(...equityCurve.map(p => p.y));
+        const maxValue = Math.max(...equityCurve.map(p => p.y));
+        const valueRange = maxValue - minValue;
+        
+        // 绘制网格
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 1;
+        
+        // 水平网格线
+        for (let i = 0; i <= 5; i++) {
+          const y = padding + (i / 5) * chartHeight;
+          ctx.beginPath();
+          ctx.moveTo(padding, y);
+          ctx.lineTo(canvas.width - padding, y);
+          ctx.stroke();
+        }
+        
+        // 绘制权益曲线
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        
+        equityCurve.forEach((point, index) => {
+          const x = padding + (index / (equityCurve.length - 1)) * chartWidth;
+          const y = canvas.height - padding - ((point.y - minValue) / valueRange) * chartHeight;
+          
+          if (index === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        });
+        
+        ctx.stroke();
+        
+        // 添加标签
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '12px Arial';
+        ctx.textAlign = 'right';
+        ctx.fillText(`$${maxValue.toFixed(0)}`, padding - 10, padding + 10);
+        ctx.fillText(`$${minValue.toFixed(0)}`, padding - 10, canvas.height - padding - 5);
+        
+        ctx.textAlign = 'center';
+        ctx.fillText('权益曲线', canvas.width / 2, 20);
+      }
+      
+      function drawDrawdownChart(equityCurve) {
+        const canvas = document.getElementById('drawdown-chart');
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.offsetWidth;
+        canvas.height = 300;
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        if (equityCurve.length === 0) return;
+        
+        const drawdowns = calculateDrawdownSeries(equityCurve.map(p => p.y));
+        
+        const padding = 40;
+        const chartWidth = canvas.width - 2 * padding;
+        const chartHeight = canvas.height - 2 * padding;
+        
+        const maxDrawdown = Math.max(...drawdowns.map(d => Math.abs(d)));
+        
+        // 绘制回撤曲线
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        
+        drawdowns.forEach((drawdown, index) => {
+          const x = padding + (index / (drawdowns.length - 1)) * chartWidth;
+          const y = canvas.height - padding - (Math.abs(drawdown) / maxDrawdown) * chartHeight;
+          
+          if (index === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        });
+        
+        ctx.stroke();
+        
+        // 添加标签
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '12px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('回撤分析', canvas.width / 2, 20);
+      }
+      
+      function calculateDrawdownSeries(equityValues) {
+        const drawdowns = [];
+        let peak = equityValues[0];
+        
+        equityValues.forEach(value => {
+          if (value > peak) {
+            peak = value;
+          }
+          
+          const drawdown = (peak - value) / peak;
+          drawdowns.push(drawdown);
+        });
+        
+        return drawdowns;
+      }
+      
+      function updateDetailedMetrics(result) {
+        const container = document.getElementById('detailed-metrics');
+        const metrics = result.metrics;
+        
+        const detailedMetrics = [
+          { label: '总收益率', value: `${metrics.totalReturn.toFixed(2)}%`, type: metrics.totalReturn >= 0 ? 'positive' : 'negative' },
+          { label: '年化收益率', value: `${(metrics.totalReturn * 4).toFixed(2)}%`, type: 'neutral' },
+          { label: '胜率', value: `${metrics.winRate.toFixed(1)}%`, type: 'neutral' },
+          { label: '盈亏比', value: metrics.profitFactor.toFixed(2), type: metrics.profitFactor >= 1.5 ? 'positive' : 'neutral' },
+          { label: '夏普比率', value: metrics.sharpeRatio.toFixed(2), type: metrics.sharpeRatio >= 1 ? 'positive' : 'neutral' },
+          { label: '最大回撤', value: `${metrics.maxDrawdown.toFixed(2)}%`, type: 'negative' },
+          { label: '总交易数', value: metrics.totalTrades, type: 'neutral' },
+          { label: '盈利交易', value: metrics.winningTrades, type: 'positive' },
+          { label: '亏损交易', value: metrics.losingTrades, type: 'negative' },
+          { label: '平均盈利', value: `$${metrics.avgWin.toFixed(2)}`, type: 'positive' },
+          { label: '平均亏损', value: `$${metrics.avgLoss.toFixed(2)}`, type: 'negative' },
+          { label: '总手续费', value: `$${metrics.totalFees.toFixed(2)}`, type: 'neutral' }
+        ];
+        
+        container.innerHTML = detailedMetrics.map(metric => `
+          <div class="metric-item">
+            <div class="metric-value ${metric.type}">${metric.value}</div>
+            <div class="metric-label">${metric.label}</div>
+          </div>
+        `).join('');
+      }
+      
+      function updateTradeList(trades) {
+        const container = document.getElementById('trade-list');
+        const tradeCount = document.getElementById('trade-count');
+        
+        tradeCount.textContent = trades.length;
+        
+        if (trades.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">📊</div>
+              <div>暂无交易记录</div>
+            </div>
+          `;
+          return;
+        }
+        
+        container.innerHTML = trades.slice(-20).reverse().map(trade => `
+          <div class="trade-item trade-${trade.type}">
+            <div>
+              <div style="font-weight: 600; color: #1f2937;">
+                ${trade.type === 'buy' ? '🟢 买入' : '🔴 卖出'} ${trade.quantity.toFixed(4)}
+              </div>
+              <div style="font-size: 12px; color: #6b7280;">
+                ${trade.entryTime.toLocaleDateString()} - ${trade.exitTime.toLocaleDateString()}
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-weight: 700; color: ${trade.netProfit >= 0 ? '#10b981' : '#ef4444'};">
+                ${trade.netProfit >= 0 ? '+' : ''}$${trade.netProfit.toFixed(2)}
+              </div>
+              <div style="font-size: 12px; color: #6b7280;">
+                手续费: $${trade.fees.toFixed(2)}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+      
+      function updateBacktestStats() {
+        const totalBacktests = backtestHistory.length;
+        if (totalBacktests === 0) return;
+        
+        const profitableBacktests = backtestHistory.filter(b => b.metrics.totalReturn > 0);
+        const profitableRate = (profitableBacktests.length / totalBacktests) * 100;
+        const avgReturn = backtestHistory.reduce((sum, b) => sum + b.metrics.totalReturn, 0) / totalBacktests;
+        const bestReturn = Math.max(...backtestHistory.map(b => b.metrics.totalReturn));
+        
+        document.getElementById('total-backtests').textContent = totalBacktests;
+        document.getElementById('profitable-rate').textContent = `${profitableRate.toFixed(1)}%`;
+        document.getElementById('avg-return').textContent = `${avgReturn.toFixed(2)}%`;
+        document.getElementById('best-return').textContent = `${bestReturn.toFixed(2)}%`;
+      }
+      
+      function resetForm() {
+        document.getElementById('backtest-form').reset();
+        showStrategyParams('sma-crossover');
+        showNotification('🔄 参数已重置', 'info');
+      }
+      
+      function exportResults() {
+        if (!currentBacktest) {
+          showNotification('⚠️ 请先运行回测', 'warning');
+          return;
+        }
+        
+        const report = {
+          exportTime: new Date().toISOString(),
+          backtest: currentBacktest,
+          summary: {
+            totalReturn: `${currentBacktest.metrics.totalReturn.toFixed(2)}%`,
+            winRate: `${currentBacktest.metrics.winRate.toFixed(1)}%`,
+            profitFactor: currentBacktest.metrics.profitFactor.toFixed(2),
+            maxDrawdown: `${currentBacktest.metrics.maxDrawdown.toFixed(2)}%`,
+            totalTrades: currentBacktest.metrics.totalTrades
+          }
+        };
+        
+        const dataStr = JSON.stringify(report, null, 2);
+        const dataBlob = new Blob([dataStr], { type: 'application/json' });
+        
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(dataBlob);
+        link.download = `回测报告_${currentBacktest.params.symbol}_${new Date().toISOString().split('T')[0]}.json`;
+        link.click();
+        
+        showNotification('📥 回测报告已导出', 'success');
+      }
+      
+      function showLoading(show) {
+        const overlay = document.getElementById('loading-overlay');
+        overlay.style.display = show ? 'flex' : 'none';
+      }
+      
+      function showNotification(message, type = 'info') {
+        // 移除现有通知
+        const existingNotifications = document.querySelectorAll('.notification');
+        existingNotifications.forEach(n => n.remove());
+        
+        // 创建新通知
+        const notification = document.createElement('div');
+        notification.className = `notification notification-${type}`;
+        notification.textContent = message;
+        
+        document.body.appendChild(notification);
+        
+        // 显示动画
+        setTimeout(() => {
+          notification.classList.add('show');
+        }, 100);
+        
+        // 自动隐藏
+        setTimeout(() => {
+          notification.classList.remove('show');
+          setTimeout(() => {
+            if (notification.parentNode) {
+              notification.parentNode.removeChild(notification);
+            }
+          }, 300);
+        }, 3000);
+      }
+    </script>
+  </body>
+</html>

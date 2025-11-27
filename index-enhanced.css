@@ -1,0 +1,457 @@
+/* 增强首页样式 */
+
+/* 面板标题样式 */
+.panel-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.panel-title h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+/* 控制按钮样式 */
+.strategy-controls, .signal-controls, .big-order-controls, .twitter-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.filter-select {
+  padding: 8px 12px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 14px;
+  background: white;
+  color: #374151;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.filter-select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* 状态指示器 */
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+.status-active {
+  background: #10b981;
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+}
+
+.status-inactive {
+  background: #ef4444;
+  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+}
+
+/* 按钮样式 */
+.btn {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  color: white;
+  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+}
+
+.btn-success {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+  box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: white;
+  box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+}
+
+/* 空状态样式 */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #6b7280;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 12px;
+  margin: 20px 0;
+}
+
+.empty-state-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.7;
+}
+
+/* 实时信号容器 */
+.live-signals-container {
+  max-height: 400px;
+  overflow-y: auto;
+  padding: 10px 0;
+}
+
+.signal-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.98);
+  border-radius: 12px;
+  border-left: 4px solid #e5e7eb;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.signal-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+.signal-item.buy {
+  border-left-color: #10b981;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(255, 255, 255, 0.98) 100%);
+}
+
+.signal-item.sell {
+  border-left-color: #ef4444;
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.05) 0%, rgba(255, 255, 255, 0.98) 100%);
+}
+
+.signal-info {
+  flex: 1;
+}
+
+.signal-symbol {
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 4px;
+  color: #1f2937;
+}
+
+.signal-details {
+  font-size: 13px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.signal-price {
+  font-weight: 700;
+  font-size: 16px;
+  color: #1f2937;
+}
+
+.signal-time {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-left: 8px;
+}
+
+/* 大单推送样式 */
+.big-orders-container {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.big-order-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.98);
+  border-radius: 12px;
+  border-left: 4px solid #f59e0b;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.big-order-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+.big-order-info {
+  flex: 1;
+}
+
+.big-order-symbol {
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 4px;
+  color: #1f2937;
+}
+
+.big-order-amount {
+  font-size: 13px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.big-order-value {
+  font-weight: 700;
+  font-size: 18px;
+  color: #f59e0b;
+}
+
+.big-order-time {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+/* 推特推文样式 */
+.twitter-feed-container {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.tweet-item {
+  padding: 20px;
+  margin-bottom: 16px;
+  background: rgba(255, 255, 255, 0.98);
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  transition: all 0.3s ease;
+}
+
+.tweet-item:hover {
+  border-color: #3b82f6;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+.tweet-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.tweet-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 700;
+}
+
+.tweet-author {
+  flex: 1;
+}
+
+.tweet-name {
+  font-weight: 700;
+  font-size: 14px;
+  color: #1f2937;
+  margin-bottom: 2px;
+}
+
+.tweet-username {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.tweet-time {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.tweet-content {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #374151;
+  margin-bottom: 12px;
+}
+
+.tweet-stats {
+  display: flex;
+  gap: 20px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.tweet-stat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 策略对比图例 */
+.strategy-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.legend-color {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .panel-title {
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  
+  .strategy-controls, .signal-controls, .big-order-controls, .twitter-controls {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  
+  .filter-select {
+    flex: 1;
+    min-width: 120px;
+  }
+  
+  .btn {
+    flex: 1;
+    justify-content: center;
+  }
+  
+  .signal-item, .big-order-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  
+  .tweet-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* 动画效果 */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-in {
+  animation: slideInUp 0.6s ease-out;
+}
+
+/* 滚动条样式 */
+.live-signals-container::-webkit-scrollbar,
+.big-orders-container::-webkit-scrollbar,
+.twitter-feed-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.live-signals-container::-webkit-scrollbar-track,
+.big-orders-container::-webkit-scrollbar-track,
+.twitter-feed-container::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+
+.live-signals-container::-webkit-scrollbar-thumb,
+.big-orders-container::-webkit-scrollbar-thumb,
+.twitter-feed-container::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  border-radius: 3px;
+}
+
+/* 深色主题支持 */
+[data-theme="dark"] .signal-item,
+[data-theme="dark"] .big-order-item,
+[data-theme="dark"] .tweet-item {
+  background: rgba(31, 41, 55, 0.98);
+  border-color: #374151;
+  color: #f9fafb;
+}
+
+[data-theme="dark"] .signal-symbol,
+[data-theme="dark"] .signal-price,
+[data-theme="dark"] .big-order-symbol,
+[data-theme="dark"] .big-order-value,
+[data-theme="dark"] .tweet-name,
+[data-theme="dark"] .tweet-content {
+  color: #f9fafb;
+}
+
+[data-theme="dark"] .signal-details,
+[data-theme="dark"] .big-order-amount,
+[data-theme="dark"] .tweet-username,
+[data-theme="dark"] .tweet-time,
+[data-theme="dark"] .tweet-stats {
+  color: #d1d5db;
+}
+
+[data-theme="dark"] .filter-select {
+  background: #1f2937;
+  border-color: #374151;
+  color: #f9fafb;
+}
+
+[data-theme="dark"] .empty-state {
+  background: rgba(31, 41, 55, 0.6);
+  color: #d1d5db;
+}

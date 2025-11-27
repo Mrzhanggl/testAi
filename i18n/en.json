@@ -1,0 +1,14 @@
+{
+  "nav_home": "Home",
+  "nav_signals": "Signals",
+  "nav_strategies": "Strategies",
+  "nav_assets": "Assets",
+  "nav_klines": "Market",
+  "nav_backtest": "Backtest",
+  "nav_admin": "Admin",
+  "trade_panel": "Trading Panel",
+  "positions": "Positions",
+  "trades": "Trades",
+  "start_auto_trade": "Start Auto-Trade",
+  "stop_auto_trade": "Stop Auto-Trade"
+}

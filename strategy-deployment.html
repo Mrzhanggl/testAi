@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>策略部署 - 智能交易</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="strategy-deployment-container">
+        <!-- Header -->
+        <header class="deployment-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <button class="btn-back" onclick="window.location.href='strategy-backtesting.html'">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h1>策略部署</h1>
+                    <span class="strategy-name">BTC/USDT 趋势跟踪策略</span>
+                </div>
+                <div class="header-right">
+                    <div class="progress-indicator">
+                        <div class="progress-step completed">1</div>
+                        <div class="progress-step completed">2</div>
+                        <div class="progress-step completed">3</div>
+                        <div class="progress-step completed">4</div>
+                        <div class="progress-step completed">5</div>
+                        <div class="progress-step active">6</div>
+                    </div>
+                    <span class="step-label">部署确认</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="deployment-main">
+            <!-- Deployment Configuration -->
+            <section class="deployment-config">
+                <div class="config-card">
+                    <h3><i class="fas fa-cog"></i> 部署配置</h3>
+                    <div class="config-grid">
+                        <div class="config-item">
+                            <label>部署环境</label>
+                            <div class="environment-selector">
+                                <div class="env-option active" data-env="demo">
+                                    <div class="env-icon">
+                                        <i class="fas fa-flask"></i>
+                                    </div>
+                                    <div class="env-content">
+                                        <h4>模拟环境</h4>
+                                        <p>无风险测试策略</p>
+                                    </div>
+                                </div>
+                                <div class="env-option" data-env="live">
+                                    <div class="env-icon">
+                                        <i class="fas fa-rocket"></i>
+                                    </div>
+                                    <div class="env-content">
+                                        <h4>实盘环境</h4>
+                                        <p>真实资金交易</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="config-item">
+                            <label>交易账户</label>
+                            <select id="tradingAccount" class="form-select">
+                                <option value="">选择交易账户</option>
+                                <option value="binance-main">币安主账户</option>
+                                <option value="binance-sub">币安子账户</option>
+                                <option value="okx-main">OKX主账户</option>
+                                <option value="bybit-main">Bybit主账户</option>
+                            </select>
+                        </div>
+                        <div class="config-item">
+                            <label>资金分配</label>
+                            <div class="allocation-inputs">
+                                <div class="allocation-item">
+                                    <span>分配金额</span>
+                                    <div class="input-group">
+                                        <input type="number" id="allocationAmount" value="1000" min="100" step="100">
+                                        <span class="input-suffix">USDT</span>
+                                    </div>
+                                </div>
+                                <div class="allocation-item">
+                                    <span>账户余额</span>
+                                    <span class="account-balance">$5,234.56</span>
+                                </div>
+                                <div class="allocation-item">
+                                    <span>分配比例</span>
+                                    <span class="allocation-percentage">19.1%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="config-item">
+                            <label>风险控制</label>
+                            <div class="risk-controls">
+                                <div class="risk-item">
+                                    <span>最大回撤限制</span>
+                                    <div class="input-group">
+                                        <input type="number" id="maxDrawdown" value="10" min="1" max="50" step="1">
+                                        <span class="input-suffix">%</span>
+                                    </div>
+                                </div>
+                                <div class="risk-item">
+                                    <span>单日亏损限制</span>
+                                    <div class="input-group">
+                                        <input type="number" id="dailyLossLimit" value="5" min="1" max="20" step="1">
+                                        <span class="input-suffix">%</span>
+                                    </div>
+                                </div>
+                                <div class="risk-item">
+                                    <span>止损触发</span>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="stopLossEnabled" checked>
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Strategy Review -->
+            <section class="strategy-review">
+                <div class="review-card">
+                    <h3><i class="fas fa-eye"></i> 策略预览</h3>
+                    <div class="review-grid">
+                        <div class="review-section">
+                            <h4>基本信息</h4>
+                            <div class="review-item">
+                                <span class="label">策略名称</span>
+                                <span class="value">BTC/USDT 趋势跟踪策略</span>
+                            </div>
+                            <div class="review-item">
+                                <span class="label">交易模式</span>
+                                <span class="value">合约交易</span>
+                            </div>
+                            <div class="review-item">
+                                <span class="label">策略类型</span>
+                                <span class="value">趋势跟踪</span>
+                            </div>
+                            <div class="review-item">
+                                <span class="label">杠杆倍数</span>
+                                <span class="value">10x</span>
+                            </div>
+                        </div>
+                        <div class="review-section">
+                            <h4>回测表现</h4>
+                            <div class="review-item">
+                                <span class="label">总收益率</span>
+                                <span class="value positive">+28.48%</span>
+                            </div>
+                            <div class="review-item">
+                                <span class="label">最大回撤</span>
+                                <span class="value">-5.23%</span>
+                            </div>
+                            <div class="review-item">
+                                <span class="label">胜率</span>
+                                <span class="value">67.8%</span>
+                            </div>
+                            <div class="review-item">
+                                <span class="label">盈亏比</span>
+                                <span class="value">1.85</span>
+                            </div>
+                        </div>
+                        <div class="review-section">
+                            <h4>参数配置</h4>
+                            <div class="review-item">
+                                <span class="label">入场条件</span>
+                                <span class="value">MA20上穿MA50</span>
+                            </div>
+                            <div class="review-item">
+                                <span class="label">出场条件</span>
+                                <span class="value">MA20下穿MA50</span>
+                            </div>
+                            <div class="review-item">
+                                <span class="label">止损设置</span>
+                                <span class="value">2%</span>
+                            </div>
+                            <div class="review-item">
+                                <span class="label">止盈设置</span>
+                                <span class="value">6%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Risk Warning -->
+            <section class="risk-warning">
+                <div class="warning-card">
+                    <div class="warning-header">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h3>风险提示</h3>
+                    </div>
+                    <div class="warning-content">
+                        <div class="warning-item">
+                            <i class="fas fa-info-circle"></i>
+                            <p>数字货币交易存在高风险，可能导致本金损失。请确保您充分了解相关风险。</p>
+                        </div>
+                        <div class="warning-item">
+                            <i class="fas fa-chart-line"></i>
+                            <p>策略的历史表现不代表未来收益，市场条件变化可能影响策略效果。</p>
+                        </div>
+                        <div class="warning-item">
+                            <i class="fas fa-bolt"></i>
+                            <p>建议先在模拟环境中测试策略，确认效果后再考虑实盘部署。</p>
+                        </div>
+                    </div>
+                    <div class="warning-acceptance">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="riskAcknowledged">
+                            <span class="checkmark"></span>
+                            我已阅读并理解上述风险提示，自愿承担交易风险
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Deployment Summary -->
+            <section class="deployment-summary">
+                <div class="summary-card">
+                    <h3><i class="fas fa-clipboard-list"></i> 部署摘要</h3>
+                    <div class="summary-content">
+                        <div class="summary-item">
+                            <span class="label">部署环境</span>
+                            <span class="value" id="summaryEnvironment">模拟环境</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="label">交易账户</span>
+                            <span class="value" id="summaryAccount">未选择</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="label">分配资金</span>
+                            <span class="value" id="summaryAllocation">1,000 USDT</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="label">预计日交易量</span>
+                            <span class="value">5-15 笔</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="label">风险控制</span>
+                            <span class="value" id="summaryRisk">最大回撤 10%</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="label">预计部署时间</span>
+                            <span class="value">2-5 分钟</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Action Buttons -->
+            <section class="deployment-actions">
+                <div class="actions-card">
+                    <div class="action-info">
+                        <i class="fas fa-info-circle"></i>
+                        <span>请仔细核对以上信息，确认无误后点击部署</span>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn btn-outline" onclick="window.location.href='strategy-backtesting.html'">
+                            <i class="fas fa-arrow-left"></i>
+                            返回修改
+                        </button>
+                        <button class="btn btn-primary" id="deployButton" disabled>
+                            <i class="fas fa-rocket"></i>
+                            确认部署
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Deployment Progress Modal -->
+    <div class="modal" id="deploymentModal" style="display: none;">
+        <div class="modal-overlay"></div>
+        <div class="modal-content deployment-modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-rocket"></i> 策略部署中</h3>
+                <button class="modal-close" onclick="closeDeploymentModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="deployment-progress">
+                    <div class="progress-steps">
+                        <div class="step active" id="step1">
+                            <div class="step-icon">
+                                <i class="fas fa-cog"></i>
+                            </div>
+                            <div class="step-content">
+                                <h4>验证配置</h4>
+                                <p>检查策略参数和账户设置</p>
+                            </div>
+                        </div>
+                        <div class="step" id="step2">
+                            <div class="step-icon">
+                                <i class="fas fa-link"></i>
+                            </div>
+                            <div class="step-content">
+                                <h4>连接交易所</h4>
+                                <p>建立API连接</p>
+                            </div>
+                        </div>
+                        <div class="step" id="step3">
+                            <div class="step-icon">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div class="step-content">
+                                <h4>安全检查</h4>
+                                <p>验证资金和风险设置</p>
+                            </div>
+                        </div>
+                        <div class="step" id="step4">
+                            <div class="step-icon">
+                                <i class="fas fa-play"></i>
+                            </div>
+                            <div class="step-content">
+                                <h4>启动策略</h4>
+                                <p>开始自动交易</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="deploymentProgress"></div>
+                        </div>
+                        <span class="progress-text" id="deploymentProgressText">0%</span>
+                    </div>
+                    <div class="deployment-status" id="deploymentStatus">
+                        正在验证策略配置...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deployment Success Modal -->
+    <div class="modal" id="successModal" style="display: none;">
+        <div class="modal-overlay"></div>
+        <div class="modal-content success-modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-check-circle"></i> 部署成功</h3>
+                <button class="modal-close" onclick="closeSuccessModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="success-content">
+                    <div class="success-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <h4>策略部署完成</h4>
+                    <p>您的策略已成功部署并开始运行</p>
+                    <div class="success-details">
+                        <div class="detail-item">
+                            <span class="label">策略ID</span>
+                            <span class="value" id="strategyId">STR-2024-001</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">开始时间</span>
+                            <span class="value" id="startTime">2024-11-16 14:30:25</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">运行状态</span>
+                            <span class="value status-active">运行中</span>
+                        </div>
+                    </div>
+                    <div class="success-actions">
+                        <button class="btn btn-primary" onclick="goToMonitoring()">
+                            <i class="fas fa-chart-line"></i>
+                            查看监控
+                        </button>
+                        <button class="btn btn-outline" onclick="window.location.href='index.html'">
+                            <i class="fas fa-list"></i>
+                            策略列表
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="strategy-deployment.js"></script>
+</body>
+</html>

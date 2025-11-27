@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>策略管理 - AI策略交易平台</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="strategy-management-container">
+        <!-- Header -->
+        <header class="management-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1 class="management-title">策略管理</h1>
+                    <div class="management-subtitle">
+                        <span>管理您的所有交易策略</span>
+                        <span class="management-stats">• 12 个策略 • 3 个运行中</span>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="management-actions">
+                        <button class="btn btn-outline" id="importStrategyBtn">
+                            <i class="fas fa-upload"></i>
+                            导入策略
+                        </button>
+                        <button class="btn btn-primary" id="createStrategyBtn">
+                            <i class="fas fa-plus"></i>
+                            创建策略
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Strategy Overview Cards -->
+        <section class="overview-section">
+            <div class="overview-grid">
+                <div class="overview-card">
+                    <div class="card-icon running">
+                        <i class="fas fa-play"></i>
+                    </div>
+                    <div class="card-content">
+                        <div class="card-number">3</div>
+                        <div class="card-label">运行中</div>
+                        <div class="card-change positive">+1 今日</div>
+                    </div>
+                </div>
+                <div class="overview-card">
+                    <div class="card-icon paused">
+                        <i class="fas fa-pause"></i>
+                    </div>
+                    <div class="card-content">
+                        <div class="card-number">5</div>
+                        <div class="card-label">已暂停</div>
+                        <div class="card-change neutral">无变化</div>
+                    </div>
+                </div>
+                <div class="overview-card">
+                    <div class="card-icon error">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="card-content">
+                        <div class="card-number">2</div>
+                        <div class="card-label">异常</div>
+                        <div class="card-change negative">+1 今日</div>
+                    </div>
+                </div>
+                <div class="overview-card">
+                    <div class="card-icon total">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                    <div class="card-content">
+                        <div class="card-number">12</div>
+                        <div class="card-label">总策略</div>
+                        <div class="card-change positive">+2 本周</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Strategy Management Tabs -->
+        <section class="management-tabs-section">
+            <div class="tabs-header">
+                <div class="tab-nav">
+                    <button class="tab-btn active" data-tab="my-strategies">
+                        <i class="fas fa-list"></i>
+                        我的策略
+                    </button>
+                    <button class="tab-btn" data-tab="purchased">
+                        <i class="fas fa-shopping-cart"></i>
+                        已购买
+                    </button>
+                    <button class="tab-btn" data-tab="favorites">
+                        <i class="fas fa-heart"></i>
+                        收藏夹
+                    </button>
+                    <button class="tab-btn" data-tab="archived">
+                        <i class="fas fa-archive"></i>
+                        已归档
+                    </button>
+                </div>
+                <div class="tab-actions">
+                    <div class="search-box">
+                        <i class="fas fa-search search-icon"></i>
+                        <input type="text" class="search-input" id="strategySearch" placeholder="搜索策略...">
+                    </div>
+                    <div class="filter-group">
+                        <select class="filter-select" id="statusFilter">
+                            <option value="all">全部状态</option>
+                            <option value="running">运行中</option>
+                            <option value="paused">已暂停</option>
+                            <option value="error">异常</option>
+                            <option value="stopped">已停止</option>
+                        </select>
+                    </div>
+                    <div class="view-controls">
+                        <button class="view-btn active" data-view="grid">
+                            <i class="fas fa-th"></i>
+                        </button>
+                        <button class="view-btn" data-view="list">
+                            <i class="fas fa-list"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content">
+                <div class="tab-panel active" id="my-strategies-tab">
+                    <div class="strategies-container" id="myStrategiesContainer">
+                        <!-- My strategies will be dynamically generated -->
+                    </div>
+                </div>
+                <div class="tab-panel" id="purchased-tab">
+                    <div class="strategies-container" id="purchasedStrategiesContainer">
+                        <!-- Purchased strategies will be dynamically generated -->
+                    </div>
+                </div>
+                <div class="tab-panel" id="favorites-tab">
+                    <div class="strategies-container" id="favoritesStrategiesContainer">
+                        <!-- Favorite strategies will be dynamically generated -->
+                    </div>
+                </div>
+                <div class="tab-panel" id="archived-tab">
+                    <div class="strategies-container" id="archivedStrategiesContainer">
+                        <!-- Archived strategies will be dynamically generated -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Performance Analytics -->
+        <section class="analytics-section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="fas fa-chart-line"></i>
+                    性能分析
+                </h2>
+                <div class="time-filter">
+                    <button class="time-btn active" data-period="7d">7天</button>
+                    <button class="time-btn" data-period="30d">30天</button>
+                    <button class="time-btn" data-period="90d">90天</button>
+                    <button class="time-btn" data-period="1y">1年</button>
+                </div>
+            </div>
+            <div class="analytics-grid">
+                <div class="chart-card">
+                    <div class="card-header">
+                        <h3>策略收益对比</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-chart="returns">收益</button>
+                            <button class="chart-btn" data-chart="winrate">胜率</button>
+                            <button class="chart-btn" data-chart="sharpe">夏普比率</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+                <div class="stats-card">
+                    <h3>策略统计</h3>
+                    <div class="stats-list">
+                        <div class="stat-item">
+                            <span class="stat-label">平均月收益</span>
+                            <span class="stat-value positive">+12.5%</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">平均胜率</span>
+                            <span class="stat-value">68.3%</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">平均夏普比率</span>
+                            <span class="stat-value">1.85</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">最大回撤</span>
+                            <span class="stat-value negative">-15.2%</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">收益回撤比</span>
+                            <span class="stat-value">2.1</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Risk Management -->
+        <section class="risk-section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="fas fa-shield-alt"></i>
+                    风险管理
+                </h2>
+            </div>
+            <div class="risk-grid">
+                <div class="risk-card">
+                    <h3>风险预警</h3>
+                    <div class="alert-list" id="riskAlerts">
+                        <!-- Risk alerts will be dynamically generated -->
+                    </div>
+                </div>
+                <div class="risk-card">
+                    <h3>仓位管理</h3>
+                    <div class="position-overview">
+                        <div class="position-stat">
+                            <span class="stat-label">总仓位</span>
+                            <span class="stat-value">75.2%</span>
+                        </div>
+                        <div class="position-stat">
+                            <span class="stat-label">可用资金</span>
+                            <span class="stat-value">¥24,800</span>
+                        </div>
+                        <div class="position-stat">
+                            <span class="stat-label">杠杆倍数</span>
+                            <span class="stat-value">3.2x</span>
+                        </div>
+                    </div>
+                    <div class="position-chart">
+                        <canvas id="positionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Strategy Groups -->
+        <section class="groups-section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="fas fa-folder"></i>
+                    策略分组
+                </h2>
+                <button class="btn btn-outline" id="createGroupBtn">
+                    <i class="fas fa-plus"></i>
+                    创建分组
+                </button>
+            </div>
+            <div class="groups-grid" id="strategyGroups">
+                <!-- Strategy groups will be dynamically generated -->
+            </div>
+        </section>
+    </div>
+
+    <!-- Strategy Details Modal -->
+    <div class="modal" id="strategyDetailsModal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3 id="modalStrategyName">策略详情</h3>
+                <button class="modal-close" id="closeModalBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="strategy-detail-tabs">
+                    <div class="tab-nav">
+                        <button class="tab-btn active" data-tab="details">详细信息</button>
+                        <button class="tab-btn" data-tab="performance">性能表现</button>
+                        <button class="tab-btn" data-tab="trades">交易记录</button>
+                        <button class="tab-btn" data-tab="logs">运行日志</button>
+                        <button class="tab-btn" data-tab="settings">策略设置</button>
+                    </div>
+                    <div class="tab-content">
+                        <div class="tab-panel active" id="details-tab">
+                            <!-- Strategy details content -->
+                        </div>
+                        <div class="tab-panel" id="performance-tab">
+                            <!-- Performance content -->
+                        </div>
+                        <div class="tab-panel" id="trades-tab">
+                            <!-- Trades content -->
+                        </div>
+                        <div class="tab-panel" id="logs-tab">
+                            <!-- Logs content -->
+                        </div>
+                        <div class="tab-panel" id="settings-tab">
+                            <!-- Settings content -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="editStrategyBtn">编辑策略</button>
+                <button class="btn btn-primary" id="saveStrategyBtn">保存设置</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Batch Operations Modal -->
+    <div class="modal" id="batchOperationsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>批量操作</h3>
+                <button class="modal-close" id="closeBatchModalBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="batch-actions">
+                    <button class="batch-btn" data-action="start">
+                        <i class="fas fa-play"></i>
+                        批量启动
+                    </button>
+                    <button class="batch-btn" data-action="pause">
+                        <i class="fas fa-pause"></i>
+                        批量暂停
+                    </button>
+                    <button class="batch-btn" data-action="stop">
+                        <i class="fas fa-stop"></i>
+                        批量停止
+                    </button>
+                    <button class="batch-btn" data-action="export">
+                        <i class="fas fa-download"></i>
+                        批量导出
+                    </button>
+                    <button class="batch-btn danger" data-action="delete">
+                        <i class="fas fa-trash"></i>
+                        批量删除
+                    </button>
+                </div>
+                <div class="selected-strategies">
+                    <h4>已选择策略 (<span id="selectedCount">0</span>)</h4>
+                    <div class="selected-list" id="selectedStrategiesList">
+                        <!-- Selected strategies will be shown here -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="cancelBatchBtn">取消</button>
+                <button class="btn btn-primary" id="confirmBatchBtn">确认操作</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Strategy Modal -->
+    <div class="modal" id="importStrategyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>导入策略</h3>
+                <button class="modal-close" id="closeImportModalBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="import-methods">
+                    <div class="import-method" data-method="file">
+                        <div class="method-icon">
+                            <i class="fas fa-file-code"></i>
+                        </div>
+                        <h4>文件导入</h4>
+                        <p>从本地文件导入策略代码</p>
+                        <button class="btn btn-outline">选择文件</button>
+                        <input type="file" class="file-input" accept=".js,.py,.json" style="display: none;">
+                    </div>
+                    <div class="import-method" data-method="url">
+                        <div class="method-icon">
+                            <i class="fas fa-link"></i>
+                        </div>
+                        <h4>URL导入</h4>
+                        <p>从网络地址导入策略</p>
+                        <input type="url" class="form-input" placeholder="输入策略URL">
+                        <button class="btn btn-outline">导入</button>
+                    </div>
+                    <div class="import-method" data-method="marketplace">
+                        <div class="method-icon">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <h4>市场导入</h4>
+                        <p>从策略市场导入已购买策略</p>
+                        <button class="btn btn-outline">浏览市场</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="strategy-management.js"></script>
+</body>
+</html>

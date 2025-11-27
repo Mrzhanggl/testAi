@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>专业交易者系统 - Professional Trading System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e1a;
+            color: #d1d4dc;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .trading-platform {
+            display: grid;
+            grid-template-rows: 60px 1fr 200px;
+            height: 100vh;
+            gap: 2px;
+            background: #000;
+        }
+
+        .header {
+            background: #131722;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid #363a45;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+            color: #26a69a;
+        }
+
+        .market-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .symbol-selector {
+            background: #1e222d;
+            padding: 8px 16px;
+            border-radius: 4px;
+            border: 1px solid #363a45;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .price-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .current-price {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .price-change {
+            font-size: 14px;
+            padding: 4px 8px;
+            border-radius: 2px;
+        }
+
+        .price-change.up {
+            background: #26a69a;
+            color: white;
+        }
+
+        .price-change.down {
+            background: #ef5350;
+            color: white;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 300px 250px;
+            gap: 2px;
+            background: #000;
+        }
+
+        .chart-area {
+            background: #131722;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .timeframe-buttons {
+            display: flex;
+            gap: 4px;
+        }
+
+        .timeframe-btn {
+            background: #1e222d;
+            border: 1px solid #363a45;
+            color: #d1d4dc;
+            padding: 6px 12px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .timeframe-btn:hover,
+        .timeframe-btn.active {
+            background: #2a2e39;
+            border-color: #26a69a;
+        }
+
+        .chart-tools {
+            display: flex;
+            gap: 8px;
+        }
+
+        .tool-btn {
+            background: #1e222d;
+            border: 1px solid #363a45;
+            color: #d1d4dc;
+            padding: 6px 12px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .tool-btn:hover {
+            background: #2a2e39;
+        }
+
+        .chart-container {
+            flex: 1;
+            background: #0a0e1a;
+            border: 1px solid #363a45;
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .order-book {
+            background: #131722;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .order-book-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .order-book-title {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .spread-info {
+            font-size: 12px;
+            color: #868993;
+        }
+
+        .order-book-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .asks-section {
+            flex: 1;
+            margin-bottom: 10px;
+        }
+
+        .bids-section {
+            flex: 1;
+        }
+
+        .section-title {
+            font-size: 12px;
+            color: #868993;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .order-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 8px;
+            font-size: 12px;
+            position: relative;
+        }
+
+        .order-row:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .price {
+            font-weight: 600;
+        }
+
+        .quantity {
+            color: #868993;
+        }
+
+        .ask .price {
+            color: #ef5350;
+        }
+
+        .bid .price {
+            color: #26a69a;
+        }
+
+        .depth-bar {
+            position: absolute;
+            right: 0;
+            top: 0;
+            height: 100%;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .ask .depth-bar {
+            background: #ef5350;
+        }
+
+        .bid .depth-bar {
+            background: #26a69a;
+        }
+
+        .trading-panel {
+            background: #131722;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .trading-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .trading-title {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .balance-info {
+            font-size: 12px;
+            color: #868993;
+        }
+
+        .order-type-selector {
+            margin-bottom: 15px;
+        }
+
+        .order-type-tabs {
+            display: flex;
+            background: #1e222d;
+            border-radius: 4px;
+            padding: 2px;
+        }
+
+        .order-type-tab {
+            flex: 1;
+            padding: 8px 12px;
+            text-align: center;
+            font-size: 12px;
+            cursor: pointer;
+            border-radius: 2px;
+            transition: all 0.2s;
+        }
+
+        .order-type-tab.active {
+            background: #26a69a;
+            color: white;
+        }
+
+        .order-form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .form-label {
+            font-size: 12px;
+            color: #868993;
+        }
+
+        .form-input {
+            background: #1e222d;
+            border: 1px solid #363a45;
+            color: #d1d4dc;
+            padding: 8px 12px;
+            border-radius: 2px;
+            font-size: 12px;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #26a69a;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+        }
+
+        .leverage-selector {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 15px;
+        }
+
+        .leverage-btn {
+            background: #1e222d;
+            border: 1px solid #363a45;
+            color: #d1d4dc;
+            padding: 4px 8px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .leverage-btn:hover,
+        .leverage-btn.active {
+            background: #26a69a;
+            border-color: #26a69a;
+            color: white;
+        }
+
+        .order-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .order-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .buy-btn {
+            background: #26a69a;
+            color: white;
+        }
+
+        .sell-btn {
+            background: #ef5350;
+            color: white;
+        }
+
+        .order-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .bottom-panel {
+            background: #131722;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 2px;
+        }
+
+        .positions-panel {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .panel-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .panel-btn {
+            background: #1e222d;
+            border: 1px solid #363a45;
+            color: #d1d4dc;
+            padding: 4px 8px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .panel-btn:hover {
+            background: #2a2e39;
+        }
+
+        .positions-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .position-item {
+            background: #1e222d;
+            border: 1px solid #363a45;
+            border-radius: 4px;
+            padding: 12px;
+            margin-bottom: 8px;
+        }
+
+        .position-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .position-symbol {
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .position-side {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 2px;
+        }
+
+        .position-side.long {
+            background: #26a69a;
+            color: white;
+        }
+
+        .position-side.short {
+            background: #ef5350;
+            color: white;
+        }
+
+        .position-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 11px;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .detail-label {
+            color: #868993;
+        }
+
+        .detail-value {
+            font-weight: 500;
+        }
+
+        .position-actions {
+            display: flex;
+            gap: 4px;
+            margin-top: 8px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 4px 8px;
+            border: 1px solid #363a45;
+            background: #0a0e1a;
+            color: #d1d4dc;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 10px;
+        }
+
+        .action-btn:hover {
+            background: #2a2e39;
+        }
+
+        .analysis-panel {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .analysis-content {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .analysis-card {
+            background: #1e222d;
+            border: 1px solid #363a45;
+            border-radius: 4px;
+            padding: 12px;
+        }
+
+        .card-title {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #26a69a;
+        }
+
+        .indicator-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 11px;
+        }
+
+        .indicator-name {
+            color: #868993;
+        }
+
+        .indicator-value {
+            font-weight: 500;
+        }
+
+        .indicator-signal {
+            font-size: 10px;
+            padding: 2px 4px;
+            border-radius: 2px;
+        }
+
+        .signal-buy {
+            background: #26a69a;
+            color: white;
+        }
+
+        .signal-sell {
+            background: #ef5350;
+            color: white;
+        }
+
+        .signal-neutral {
+            background: #868993;
+            color: white;
+        }
+
+        .chart-canvas {
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            color: #868993;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #26a69a;
+            color: white;
+            padding: 12px 16px;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.error {
+            background: #ef5350;
+        }
+
+        .notification.warning {
+            background: #ff9800;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr 250px;
+            }
+            
+            .trading-panel {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .trading-platform {
+                grid-template-rows: 50px 1fr 150px;
+            }
+            
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .order-book {
+                display: none;
+            }
+            
+            .bottom-panel {
+                grid-template-columns: 1fr;
+            }
+            
+            .analysis-panel {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="trading-platform">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">专业交易系统 Pro</div>
+            <div class="market-info">
+                <div class="symbol-selector" id="symbol-selector">
+                    <span id="current-symbol">BTC/USDT</span>
+                    <span style="margin-left: 8px;">▼</span>
+                </div>
+                <div class="price-display">
+                    <div class="current-price" id="current-price">$43,250.50</div>
+                    <div class="price-change up" id="price-change">+2.45%</div>
+                </div>
+            </div>
+            <div class="header-controls">
+                <button class="tool-btn" id="settings-btn">设置</button>
+                <button class="tool-btn" id="help-btn">帮助</button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Chart Area -->
+            <div class="chart-area">
+                <div class="chart-controls">
+                    <div class="timeframe-buttons">
+                        <button class="timeframe-btn" data-interval="1m">1分</button>
+                        <button class="timeframe-btn" data-interval="5m">5分</button>
+                        <button class="timeframe-btn" data-interval="15m">15分</button>
+                        <button class="timeframe-btn" data-interval="1h">1时</button>
+                        <button class="timeframe-btn active" data-interval="4h">4时</button>
+                        <button class="timeframe-btn" data-interval="1d">1天</button>
+                        <button class="timeframe-btn" data-interval="1w">1周</button>
+                    </div>
+                    <div class="chart-tools">
+                        <button class="tool-btn" id="indicators-btn">指标</button>
+                        <button class="tool-btn" id="drawing-btn">画图</button>
+                        <button class="tool-btn" id="chart-type-btn">图表</button>
+                        <button class="tool-btn" id="compare-btn">对比</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas class="chart-canvas" id="main-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Order Book -->
+            <div class="order-book">
+                <div class="order-book-header">
+                    <div class="order-book-title">订单簿</div>
+                    <div class="spread-info">价差: <span id="spread-value">$12.50</span></div>
+                </div>
+                <div class="order-book-content">
+                    <div class="asks-section">
+                        <div class="section-title">卖盘 (Asks)</div>
+                        <div id="asks-container"></div>
+                    </div>
+                    <div class="bids-section">
+                        <div class="section-title">买盘 (Bids)</div>
+                        <div id="bids-container"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trading Panel -->
+            <div class="trading-panel">
+                <div class="trading-header">
+                    <div class="trading-title">快速交易</div>
+                    <div class="balance-info">可用: <span id="available-balance">$10,000.00</span></div>
+                </div>
+
+                <div class="order-type-selector">
+                    <div class="order-type-tabs">
+                        <div class="order-type-tab active" data-type="limit">限价</div>
+                        <div class="order-type-tab" data-type="market">市价</div>
+                        <div class="order-type-tab" data-type="stop">止损</div>
+                    </div>
+                </div>
+
+                <div class="leverage-selector">
+                    <button class="leverage-btn" data-leverage="1">1x</button>
+                    <button class="leverage-btn" data-leverage="5">5x</button>
+                    <button class="leverage-btn" data-leverage="10">10x</button>
+                    <button class="leverage-btn" data-leverage="20">20x</button>
+                    <button class="leverage-btn active" data-leverage="50">50x</button>
+                    <button class="leverage-btn" data-leverage="100">100x</button>
+                </div>
+
+                <div class="order-form">
+                    <div class="form-group">
+                        <label class="form-label">价格 (USDT)</label>
+                        <input type="number" class="form-input" id="price-input" placeholder="0.00" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">数量 (BTC)</label>
+                        <input type="number" class="form-input" id="amount-input" placeholder="0.00" step="0.0001">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">止盈</label>
+                            <input type="number" class="form-input" id="take-profit-input" placeholder="0.00" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">止损</label>
+                            <input type="number" class="form-input" id="stop-loss-input" placeholder="0.00" step="0.01">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">总价值 (USDT)</label>
+                        <input type="number" class="form-input" id="total-input" placeholder="0.00" readonly>
+                    </div>
+                </div>
+
+                <div class="order-buttons">
+                    <button class="order-btn buy-btn" id="buy-btn">买入开多</button>
+                    <button class="order-btn sell-btn" id="sell-btn">卖出开空</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Panel -->
+        <div class="bottom-panel">
+            <!-- Positions Panel -->
+            <div class="positions-panel">
+                <div class="panel-header">
+                    <div class="panel-title">持仓管理</div>
+                    <div class="panel-controls">
+                        <button class="panel-btn" id="close-all-btn">全部平仓</button>
+                        <button class="panel-btn" id="reverse-btn">反向开仓</button>
+                    </div>
+                </div>
+                <div class="positions-list" id="positions-list">
+                    <!-- Positions will be populated here -->
+                </div>
+            </div>
+
+            <!-- Analysis Panel -->
+            <div class="analysis-panel">
+                <div class="panel-header">
+                    <div class="panel-title">技术分析</div>
+                    <button class="panel-btn" id="refresh-analysis-btn">刷新</button>
+                </div>
+                <div class="analysis-content" id="analysis-content">
+                    <!-- Analysis content will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification System -->
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // Professional Trading System
+        class ProfessionalTradingSystem {
+            constructor() {
+                this.currentSymbol = 'BTC/USDT';
+                this.currentPrice = 43250.50;
+                this.currentInterval = '4h';
+                this.positions = [];
+                this.orders = [];
+                this.orderBook = { asks: [], bids: [] };
+                this.chartData = [];
+                this.indicators = { rsi: 0, macd: 0, bollinger: { upper: 0, middle: 0, lower: 0 }, volume: 0 };
+                this.leverage = 50;
+                this.orderType = 'limit';
+                this.availableBalance = 10000;
+                this.maxRiskPerTrade = 2; // 2% risk per trade
+                this.maxDailyLoss = 5; // 5% max daily loss
+                this.tradingEnabled = true;
+                this.ocoOrders = [];
+                this.bracketOrders = [];
+                this.portfolio = { totalValue: 10000, dailyPnL: 0, totalPnL: 0 };
+                this.riskMetrics = { exposure: 0, sharpeRatio: 0, maxDrawdown: 0 };
+                this.initializeSystem();
+            }
+
+            initializeSystem() {
+                console.log('专业交易系统初始化...');
+                this.setupEventListeners();
+                this.generateMockData();
+                this.updateUI();
+                this.startRealTimeUpdates();
+                this.showNotification('专业交易系统已启动', 'success');
+            }
+
+            setupEventListeners() {
+                // Timeframe buttons
+                document.querySelectorAll('.timeframe-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.timeframe-btn').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.currentInterval = e.target.dataset.interval;
+                        this.generateMockData();
+                        this.updateChart();
+                    });
+                });
+
+                // Leverage selector
+                document.querySelectorAll('.leverage-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.leverage-btn').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.leverage = parseInt(e.target.dataset.leverage);
+                        this.updatePositionSize();
+                    });
+                });
+
+                // Order type tabs
+                document.querySelectorAll('.order-type-tab').forEach(tab => {
+                    tab.addEventListener('click', (e) => {
+                        document.querySelectorAll('.order-type-tab').forEach(t => t.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.orderType = e.target.dataset.type;
+                        this.updateOrderForm();
+                    });
+                });
+
+                // Order buttons
+                document.getElementById('buy-btn').addEventListener('click', () => this.placeOrder('buy'));
+                document.getElementById('sell-btn').addEventListener('click', () => this.placeOrder('sell'));
+
+                // Input listeners
+                document.getElementById('price-input').addEventListener('input', () => this.updatePositionSize());
+                document.getElementById('amount-input').addEventListener('input', () => this.updatePositionSize());
+
+                // Position controls
+                document.getElementById('close-all-btn').addEventListener('click', () => this.closeAllPositions());
+                document.getElementById('reverse-btn').addEventListener('click', () => this.reverseAllPositions());
+                document.getElementById('refresh-analysis-btn').addEventListener('click', () => this.updateAnalysis());
+
+                // Chart tools
+                document.getElementById('indicators-btn').addEventListener('click', () => this.toggleIndicators());
+                document.getElementById('chart-type-btn').addEventListener('click', () => this.toggleChartType());
+            }
+
+            generateMockData() {
+                // Generate realistic K-line data
+                this.chartData = [];
+                const now = Date.now();
+                let basePrice = this.currentPrice;
+                
+                for (let i = 100; i >= 0; i--) {
+                    const timestamp = now - (i * this.getIntervalMs());
+                    const volatility = this.getVolatility();
+                    
+                    const open = basePrice + (Math.random() - 0.5) * volatility;
+                    const close = open + (Math.random() - 0.5) * volatility * 0.5;
+                    const high = Math.max(open, close) + Math.random() * volatility * 0.3;
+                    const low = Math.min(open, close) - Math.random() * volatility * 0.3;
+                    const volume = Math.floor(Math.random() * 1000) + 100;
+
+                    this.chartData.push({
+                        timestamp: timestamp,
+                        open: parseFloat(open.toFixed(2)),
+                        high: parseFloat(high.toFixed(2)),
+                        low: parseFloat(low.toFixed(2)),
+                        close: parseFloat(close.toFixed(2)),
+                        volume: volume
+                    });
+
+                    basePrice = close;
+                }
+
+                // Generate order book data
+                this.generateOrderBook();
+                
+                // Calculate technical indicators
+                this.calculateIndicators();
+            }
+
+            generateOrderBook() {
+                const currentPrice = this.currentPrice;
+                
+                // Generate asks (sell orders)
+                this.orderBook.asks = [];
+                for (let i = 1; i <= 20; i++) {
+                    const price = currentPrice + (i * 0.5) + (Math.random() * 0.2);
+                    const quantity = Math.random() * 10 + 0.1;
+                    this.orderBook.asks.push({
+                        price: parseFloat(price.toFixed(2)),
+                        quantity: parseFloat(quantity.toFixed(4))
+                    });
+                }
+
+                // Generate bids (buy orders)
+                this.orderBook.bids = [];
+                for (let i = 1; i <= 20; i++) {
+                    const price = currentPrice - (i * 0.5) - (Math.random() * 0.2);
+                    const quantity = Math.random() * 10 + 0.1;
+                    this.orderBook.bids.push({
+                        price: parseFloat(price.toFixed(2)),
+                        quantity: parseFloat(quantity.toFixed(4))
+                    });
+                }
+            }
+
+            calculateIndicators() {
+                if (this.chartData.length < 14) return;
+
+                const prices = this.chartData.map(d => d.close);
+                const volumes = this.chartData.map(d => d.volume);
+
+                // RSI calculation
+                this.indicators.rsi = this.calculateRSI(prices, 14);
+
+                // MACD calculation
+                this.indicators.macd = this.calculateMACD(prices);
+
+                // Bollinger Bands
+                this.indicators.bollinger = this.calculateBollingerBands(prices, 20, 2);
+
+                // Volume analysis
+                this.indicators.volume = volumes[volumes.length - 1];
+            }
+
+            calculateRSI(prices, period = 14) {
+                if (prices.length < period) return 50;
+                
+                const gains = [];
+                const losses = [];
+                
+                for (let i = 1; i < prices.length; i++) {
+                    const change = prices[i] - prices[i - 1];
+                    gains.push(change > 0 ? change : 0);
+                    losses.push(change < 0 ? Math.abs(change) : 0);
+                }
+
+                const avgGain = gains.slice(-period).reduce((a, b) => a + b, 0) / period;
+                const avgLoss = losses.slice(-period).reduce((a, b) => a + b, 0) / period;
+                
+                if (avgLoss === 0) return 100;
+                
+                const rs = avgGain / avgLoss;
+                return Math.round(100 - (100 / (1 + rs)));
+            }
+
+            calculateMACD(prices) {
+                if (prices.length < 26) return 0;
+                
+                const ema12 = this.calculateEMA(prices, 12);
+                const ema26 = this.calculateEMA(prices, 26);
+                
+                return ema12 - ema26;
+            }
+
+            calculateEMA(prices, period) {
+                const multiplier = 2 / (period + 1);
+                let ema = prices[0];
+                
+                for (let i = 1; i < prices.length; i++) {
+                    ema = (prices[i] - ema) * multiplier + ema;
+                }
+                
+                return ema;
+            }
+
+            calculateBollingerBands(prices, period = 20, stdDev = 2) {
+                if (prices.length < period) return { upper: 0, middle: 0, lower: 0 };
+                
+                const recentPrices = prices.slice(-period);
+                const sma = recentPrices.reduce((a, b) => a + b, 0) / period;
+                
+                const variance = recentPrices.reduce((acc, price) => acc + Math.pow(price - sma, 2), 0) / period;
+                const standardDeviation = Math.sqrt(variance);
+                
+                return {
+                    upper: parseFloat((sma + (standardDeviation * stdDev)).toFixed(2)),
+                    middle: parseFloat(sma.toFixed(2)),
+                    lower: parseFloat((sma - (standardDeviation * stdDev)).toFixed(2))
+                };
+            }
+
+            updateUI() {
+                this.updatePriceDisplay();
+                this.updateOrderBook();
+                this.updateChart();
+                this.updatePositions();
+                this.updateAnalysis();
+                this.updateOrderForm();
+            }
+
+            updatePriceDisplay() {
+                document.getElementById('current-price').textContent = `$${this.currentPrice.toFixed(2)}`;
+                
+                const change = ((this.currentPrice - this.chartData[0].close) / this.chartData[0].close) * 100;
+                const changeElement = document.getElementById('price-change');
+                changeElement.textContent = `${change >= 0 ? '+' : ''}${change.toFixed(2)}%`;
+                changeElement.className = `price-change ${change >= 0 ? 'up' : 'down'}`;
+            }
+
+            updateOrderBook() {
+                const asksContainer = document.getElementById('asks-container');
+                const bidsContainer = document.getElementById('bids-container');
+                
+                // Update asks (top 10)
+                asksContainer.innerHTML = '';
+                this.orderBook.asks.slice(0, 10).reverse().forEach(ask => {
+                    const row = this.createOrderBookRow('ask', ask);
+                    asksContainer.appendChild(row);
+                });
+
+                // Update bids (top 10)
+                bidsContainer.innerHTML = '';
+                this.orderBook.bids.slice(0, 10).forEach(bid => {
+                    const row = this.createOrderBookRow('bid', bid);
+                    bidsContainer.appendChild(row);
+                });
+
+                // Update spread
+                const spread = this.orderBook.asks[0].price - this.orderBook.bids[0].price;
+                document.getElementById('spread-value').textContent = `$${spread.toFixed(2)}`;
+            }
+
+            createOrderBookRow(type, order) {
+                const row = document.createElement('div');
+                row.className = `order-row ${type}`;
+                
+                const maxQuantity = Math.max(...this.orderBook.asks.map(a => a.quantity).concat(this.orderBook.bids.map(b => b.quantity)));
+                const depthWidth = (order.quantity / maxQuantity) * 100;
+                
+                row.innerHTML = `
+                    <div class="depth-bar" style="width: ${depthWidth}%"></div>
+                    <span class="price">$${order.price.toFixed(2)}</span>
+                    <span class="quantity">${order.quantity.toFixed(4)}</span>
+                `;
+                
+                return row;
+            }
+
+            updateChart() {
+                const canvas = document.getElementById('main-chart');
+                const ctx = canvas.getContext('2d');
+                
+                // Set canvas size
+                canvas.width = canvas.offsetWidth;
+                canvas.height = canvas.offsetHeight;
+                
+                // Clear canvas
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                if (this.chartData.length === 0) return;
+                
+                // Draw grid
+                this.drawGrid(ctx, canvas.width, canvas.height);
+                
+                // Draw candlesticks
+                this.drawCandlesticks(ctx, canvas.width, canvas.height);
+                
+                // Draw indicators
+                this.drawIndicators(ctx, canvas.width, canvas.height);
+            }
+
+            drawGrid(ctx, width, height) {
+                ctx.strokeStyle = '#2a2e39';
+                ctx.lineWidth = 1;
+                
+                // Horizontal lines
+                for (let i = 0; i <= 10; i++) {
+                    const y = (height / 10) * i;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(width, y);
+                    ctx.stroke();
+                }
+                
+                // Vertical lines
+                for (let i = 0; i <= 10; i++) {
+                    const x = (width / 10) * i;
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, height);
+                    ctx.stroke();
+                }
+            }
+
+            drawCandlesticks(ctx, width, height) {
+                if (this.chartData.length === 0) return;
+                
+                const prices = this.chartData.map(d => [d.high, d.low]);
+                const minPrice = Math.min(...prices.flat());
+                const maxPrice = Math.max(...prices.flat());
+                const priceRange = maxPrice - minPrice;
+                
+                const candleWidth = width / this.chartData.length;
+                
+                this.chartData.forEach((data, index) => {
+                    const x = index * candleWidth + candleWidth / 2;
+                    const openY = height - ((data.open - minPrice) / priceRange) * height;
+                    const closeY = height - ((data.close - minPrice) / priceRange) * height;
+                    const highY = height - ((data.high - minPrice) / priceRange) * height;
+                    const lowY = height - ((data.low - minPrice) / priceRange) * height;
+                    
+                    const isUp = data.close >= data.open;
+                    
+                    // Draw high-low line
+                    ctx.strokeStyle = isUp ? '#26a69a' : '#ef5350';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(x, highY);
+                    ctx.lineTo(x, lowY);
+                    ctx.stroke();
+                    
+                    // Draw candle body
+                    ctx.fillStyle = isUp ? '#26a69a' : '#ef5350';
+                    const bodyTop = Math.min(openY, closeY);
+                    const bodyHeight = Math.abs(closeY - openY);
+                    ctx.fillRect(x - candleWidth * 0.3, bodyTop, candleWidth * 0.6, bodyHeight || 1);
+                });
+            }
+
+            drawIndicators(ctx, width, height) {
+                // Draw Bollinger Bands
+                if (this.indicators.bollinger.upper !== 0) {
+                    ctx.strokeStyle = '#ff9800';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([5, 5]);
+                    
+                    // This is a simplified representation
+                    const midY = height / 2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, midY - 20);
+                    ctx.lineTo(width, midY - 20);
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(0, midY + 20);
+                    ctx.lineTo(width, midY + 20);
+                    ctx.stroke();
+                    
+                    ctx.setLineDash([]);
+                }
+            }
+
+            updatePositions() {
+                const positionsList = document.getElementById('positions-list');
+                
+                if (this.positions.length === 0) {
+                    positionsList.innerHTML = '<div class="loading">暂无持仓</div>';
+                    return;
+                }
+                
+                positionsList.innerHTML = '';
+                this.positions.forEach(position => {
+                    const positionElement = this.createPositionElement(position);
+                    positionsList.appendChild(positionElement);
+                });
+            }
+
+            createPositionElement(position) {
+                const element = document.createElement('div');
+                element.className = 'position-item';
+                
+                const pnl = ((this.currentPrice - position.entryPrice) / position.entryPrice) * 100;
+                const pnlValue = (this.currentPrice - position.entryPrice) * position.quantity;
+                
+                element.innerHTML = `
+                    <div class="position-header">
+                        <div class="position-symbol">${position.symbol}</div>
+                        <div class="position-side ${position.side}">${position.side === 'long' ? '多' : '空'}</div>
+                    </div>
+                    <div class="position-details">
+                        <div class="detail-item">
+                            <span class="detail-label">数量:</span>
+                            <span class="detail-value">${position.quantity.toFixed(4)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">开仓价:</span>
+                            <span class="detail-value">$${position.entryPrice.toFixed(2)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">当前价:</span>
+                            <span class="detail-value">$${this.currentPrice.toFixed(2)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">盈亏:</span>
+                            <span class="detail-value" style="color: ${pnl >= 0 ? '#26a69a' : '#ef5350'}">
+                                ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}% ($${pnlValue.toFixed(2)})
+                            </span>
+                        </div>
+                    </div>
+                    <div class="position-actions">
+                        <button class="action-btn" onclick="tradingSystem.closePosition('${position.id}')">平仓</button>
+                        <button class="action-btn" onclick="tradingSystem.modifyPosition('${position.id}')">修改</button>
+                        <button class="action-btn" onclick="tradingSystem.addTP_SL('${position.id}')">止盈止损</button>
+                    </div>
+                `;
+                
+                return element;
+            }
+
+            updateAnalysis() {
+                const analysisContent = document.getElementById('analysis-content');
+                
+                analysisContent.innerHTML = `
+                    <div class="analysis-card">
+                        <div class="card-title">技术指标</div>
+                        <div class="indicator-item">
+                            <span class="indicator-name">RSI (14)</span>
+                            <span class="indicator-value">${this.indicators.rsi}</span>
+                            <span class="indicator-signal ${this.getRSISignal(this.indicators.rsi)}">${this.getRSISignal(this.indicators.rsi)}</span>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="indicator-name">MACD</span>
+                            <span class="indicator-value">${this.indicators.macd.toFixed(2)}</span>
+                            <span class="indicator-signal ${this.getMACDSignal(this.indicators.macd)}">${this.getMACDSignal(this.indicators.macd)}</span>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="indicator-name">成交量</span>
+                            <span class="indicator-value">${this.indicators.volume}</span>
+                            <span class="indicator-signal signal-neutral">-</span>
+                        </div>
+                    </div>
+                    <div class="analysis-card">
+                        <div class="card-title">支撑阻力</div>
+                        <div class="indicator-item">
+                            <span class="indicator-name">阻力位</span>
+                            <span class="indicator-value">$${(this.currentPrice * 1.02).toFixed(2)}</span>
+                            <span class="indicator-signal signal-sell">卖出</span>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="indicator-name">支撑位</span>
+                            <span class="indicator-value">$${(this.currentPrice * 0.98).toFixed(2)}</span>
+                            <span class="indicator-signal signal-buy">买入</span>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="indicator-name">布林带上限</span>
+                            <span class="indicator-value">$${this.indicators.bollinger.upper}</span>
+                            <span class="indicator-signal ${this.currentPrice > this.indicators.bollinger.upper ? 'signal-sell' : 'signal-neutral'}">${this.currentPrice > this.indicators.bollinger.upper ? '超买' : '正常'}</span>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="indicator-name">布林带下限</span>
+                            <span class="indicator-value">$${this.indicators.bollinger.lower}</span>
+                            <span class="indicator-signal ${this.currentPrice < this.indicators.bollinger.lower ? 'signal-buy' : 'signal-neutral'}">${this.currentPrice < this.indicators.bollinger.lower ? '超卖' : '正常'}</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            getRSISignal(rsi) {
+                if (rsi > 70) return 'signal-sell';
+                if (rsi < 30) return 'signal-buy';
+                return 'signal-neutral';
+            }
+
+            getMACDSignal(macd) {
+                if (macd > 0) return 'signal-buy';
+                if (macd < 0) return 'signal-sell';
+                return 'signal-neutral';
+            }
+
+            updateOrderForm() {
+                const priceInput = document.getElementById('price-input');
+                
+                if (this.orderType === 'market') {
+                    priceInput.value = this.currentPrice.toFixed(2);
+                    priceInput.disabled = true;
+                } else {
+                    priceInput.disabled = false;
+                    if (!priceInput.value) {
+                        priceInput.value = this.currentPrice.toFixed(2);
+                    }
+                }
+            }
+
+            updatePositionSize() {
+                const price = parseFloat(document.getElementById('price-input').value) || this.currentPrice;
+                const amount = parseFloat(document.getElementById('amount-input').value) || 0;
+                const total = price * amount * this.leverage;
+                
+                document.getElementById('total-input').value = total.toFixed(2);
+            }
+
+            placeOrder(side) {
+                const price = parseFloat(document.getElementById('price-input').value) || this.currentPrice;
+                const amount = parseFloat(document.getElementById('amount-input').value);
+                const takeProfit = parseFloat(document.getElementById('take-profit-input').value) || 0;
+                const stopLoss = parseFloat(document.getElementById('stop-loss-input').value) || 0;
+
+                if (!amount || amount <= 0) {
+                    this.showNotification('请输入有效的交易数量', 'error');
+                    return;
+                }
+
+                const totalCost = price * amount;
+                if (totalCost > this.availableBalance) {
+                    this.showNotification('余额不足', 'error');
+                    return;
+                }
+
+                // Create position
+                const position = {
+                    id: Date.now().toString(),
+                    symbol: this.currentSymbol,
+                    side: side,
+                    quantity: amount,
+                    entryPrice: price,
+                    leverage: this.leverage,
+                    takeProfit: takeProfit,
+                    stopLoss: stopLoss,
+                    timestamp: Date.now()
+                };
+
+                this.positions.push(position);
+                this.availableBalance -= totalCost;
+                
+                document.getElementById('available-balance').textContent = `$${this.availableBalance.toFixed(2)}`;
+                
+                this.showNotification(`${side === 'buy' ? '买入' : '卖出'}订单已执行`, 'success');
+                this.updatePositions();
+                
+                // Clear form
+                document.getElementById('amount-input').value = '';
+                document.getElementById('take-profit-input').value = '';
+                document.getElementById('stop-loss-input').value = '';
+                this.updatePositionSize();
+            }
+
+            closePosition(positionId) {
+                const positionIndex = this.positions.findIndex(p => p.id === positionId);
+                if (positionIndex === -1) return;
+
+                const position = this.positions[positionIndex];
+                const pnl = (this.currentPrice - position.entryPrice) * position.quantity;
+                
+                this.availableBalance += (position.entryPrice * position.quantity) + pnl;
+                this.positions.splice(positionIndex, 1);
+                
+                document.getElementById('available-balance').textContent = `$${this.availableBalance.toFixed(2)}`;
+                
+                this.showNotification(`持仓已平仓，盈亏: $${pnl.toFixed(2)}`, 'success');
+                this.updatePositions();
+            }
+
+            closeAllPositions() {
+                if (this.positions.length === 0) {
+                    this.showNotification('暂无持仓', 'warning');
+                    return;
+                }
+
+                this.positions.forEach(position => {
+                    const pnl = (this.currentPrice - position.entryPrice) * position.quantity;
+                    this.availableBalance += (position.entryPrice * position.quantity) + pnl;
+                });
+
+                this.positions = [];
+                document.getElementById('available-balance').textContent = `$${this.availableBalance.toFixed(2)}`;
+                
+                this.showNotification('所有持仓已平仓', 'success');
+                this.updatePositions();
+            }
+
+            reverseAllPositions() {
+                if (this.positions.length === 0) {
+                    this.showNotification('暂无持仓', 'warning');
+                    return;
+                }
+
+                this.positions.forEach(position => {
+                    const pnl = (this.currentPrice - position.entryPrice) * position.quantity;
+                    this.availableBalance += (position.entryPrice * position.quantity) + pnl;
+                    
+                    // Reverse position
+                    position.side = position.side === 'long' ? 'short' : 'long';
+                    position.entryPrice = this.currentPrice;
+                });
+
+                document.getElementById('available-balance').textContent = `$${this.availableBalance.toFixed(2)}`;
+                
+                this.showNotification('所有持仓已反向', 'success');
+                this.updatePositions();
+            }
+
+            modifyPosition(positionId) {
+                this.showNotification('持仓修改功能开发中...', 'info');
+            }
+
+            addTP_SL(positionId) {
+                this.showNotification('止盈止损功能开发中...', 'info');
+            }
+
+            toggleIndicators() {
+                this.showNotification('技术指标面板开发中...', 'info');
+            }
+
+            toggleChartType() {
+                this.showNotification('图表类型切换开发中...', 'info');
+            }
+
+            startRealTimeUpdates() {
+                // Simulate real-time price updates
+                setInterval(() => {
+                    const change = (Math.random() - 0.5) * 50;
+                    this.currentPrice += change;
+                    this.currentPrice = Math.max(this.currentPrice, 1000); // Prevent negative prices
+                    
+                    this.updatePriceDisplay();
+                    this.updatePositions();
+                    
+                    // Check for take profit and stop loss
+                    this.checkTPSL();
+                }, 2000);
+
+                // Update order book every 3 seconds
+                setInterval(() => {
+                    this.generateOrderBook();
+                    this.updateOrderBook();
+                }, 3000);
+
+                // Update indicators every 5 seconds
+                setInterval(() => {
+                    this.generateMockData();
+                    this.updateChart();
+                    this.updateAnalysis();
+                }, 5000);
+            }
+
+            checkTPSL() {
+                this.positions.forEach(position => {
+                    if (position.takeProfit > 0 && this.currentPrice >= position.takeProfit) {
+                        this.showNotification(`止盈触发: ${position.symbol}`, 'success');
+                        this.closePosition(position.id);
+                    } else if (position.stopLoss > 0 && this.currentPrice <= position.stopLoss) {
+                        this.showNotification(`止损触发: ${position.symbol}`, 'warning');
+                        this.closePosition(position.id);
+                    }
+                });
+            }
+
+            getIntervalMs() {
+                const intervals = {
+                    '1m': 60 * 1000,
+                    '5m': 5 * 60 * 1000,
+                    '15m': 15 * 60 * 1000,
+                    '1h': 60 * 60 * 1000,
+                    '4h': 4 * 60 * 60 * 1000,
+                    '1d': 24 * 60 * 60 * 1000,
+                    '1w': 7 * 24 * 60 * 60 * 1000
+                };
+                return intervals[this.currentInterval] || 4 * 60 * 60 * 1000;
+            }
+
+            getVolatility() {
+                const volatilities = {
+                    '1m': 10,
+                    '5m': 20,
+                    '15m': 30,
+                    '1h': 50,
+                    '4h': 100,
+                    '1d': 200,
+                    '1w': 500
+                };
+                return volatilities[this.currentInterval] || 100;
+            }
+
+            showNotification(message, type = 'success') {
+                const notification = document.getElementById('notification');
+                notification.textContent = message;
+                notification.className = `notification ${type} show`;
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 3000);
+            }
+        }
+
+        // Initialize the trading system
+        const tradingSystem = new ProfessionalTradingSystem();
+
+        // Make it globally accessible for button onclick handlers
+        window.tradingSystem = tradingSystem;
+    </script>
+</body>
+</html>

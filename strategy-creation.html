@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创建策略 - 策略交易中心</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <script>
+    try {
+      (function(){
+        var RealWS = window.WebSocket;
+        window.WebSocket = function(url, protocols){
+          try {
+            var u = String(url||'');
+            if (u.includes('5173') || u.includes('vite')) {
+              return { close:function(){}, addEventListener:function(){}, removeEventListener:function(){}, send:function(){}, readyState:3 };
+            }
+          } catch(_){}
+          return new RealWS(url, protocols);
+        };
+        window.__vite__ = { disableHMR: true };
+      })();
+    } catch(_){}
+    </script>
+    <div class="strategy-creation-container">
+        <!-- Header -->
+        <header class="creation-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <button class="btn-back" onclick="window.location.href='/'">
+                        ← 返回
+                    </button>
+                    <h1 class="creation-title">创建新策略</h1>
+                </div>
+                <div class="header-steps">
+                    <div class="step active">
+                        <div class="step-number">1</div>
+                        <div class="step-text">选择模式</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-text">配置策略</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-text">参数设置</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Trading Mode Selection -->
+        <section class="mode-selection">
+            <h2 class="section-title">选择交易模式</h2>
+            <div class="mode-cards">
+                <div class="mode-card" data-mode="spot">
+                    <div class="mode-icon">📈</div>
+                    <h3 class="mode-title">现货交易</h3>
+                    <p class="mode-description">适合长期投资和稳健交易</p>
+                    <ul class="mode-features">
+                        <li>✅ 低交易风险</li>
+                        <li>✅ 简单易懂</li>
+                        <li>✅ 无需杠杆</li>
+                        <li>✅ 适合新手</li>
+                    </ul>
+                    <div class="mode-selection-indicator">
+                        <div class="radio-circle"></div>
+                        <span>选择此模式</span>
+                    </div>
+                </div>
+
+                <div class="mode-card recommended" data-mode="contract">
+                    <div class="mode-badge">推荐</div>
+                    <div class="mode-icon">⚡</div>
+                    <h3 class="mode-title">合约交易</h3>
+                    <p class="mode-description">支持杠杆，收益放大</p>
+                    <ul class="mode-features">
+                        <li>✅ 支持多空双向</li>
+                        <li>✅ 杠杆放大收益</li>
+                        <li>✅ 灵活配置</li>
+                        <li>✅ 专业工具</li>
+                    </ul>
+                    <div class="mode-selection-indicator">
+                        <div class="radio-circle"></div>
+                        <span>选择此模式</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Strategy Type Selection -->
+        <section class="strategy-type-selection" id="strategyTypeSection" style="display: none;">
+            <h2 class="section-title">选择策略类型</h2>
+            <div class="strategy-type-cards">
+                <div class="strategy-type-card" data-type="visual">
+                    <div class="type-icon">🎨</div>
+                    <h3 class="type-title">可视化策略</h3>
+                    <p class="type-description">拖拽式策略构建器</p>
+                    <div class="type-features">
+                        <span class="feature-tag">无需编程</span>
+                        <span class="feature-tag">拖拽操作</span>
+                        <span class="feature-tag">快速上手</span>
+                    </div>
+                </div>
+
+                <div class="strategy-type-card" data-type="code">
+                    <div class="type-icon">💻</div>
+                    <h3 class="type-title">代码策略</h3>
+                    <p class="type-description">Pine Script 策略编辑器</p>
+                    <div class="type-features">
+                        <span class="feature-tag">灵活强大</span>
+                        <span class="feature-tag">自定义逻辑</span>
+                        <span class="feature-tag">高级功能</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contract Settings (shown when contract mode is selected) -->
+        <section class="contract-settings" id="contractSettings" style="display: none;">
+            <h2 class="section-title">合约交易设置</h2>
+            <div class="settings-grid">
+                <div class="setting-group">
+                    <label class="setting-label">杠杆倍数</label>
+                    <div class="leverage-selector">
+                        <div class="leverage-slider">
+                            <input type="range" id="leverageSlider" min="1" max="125" value="10" step="1">
+                            <div class="leverage-marks">
+                                <span>1x</span>
+                                <span>25x</span>
+                                <span>50x</span>
+                                <span>75x</span>
+                                <span>100x</span>
+                                <span>125x</span>
+                            </div>
+                        </div>
+                        <div class="leverage-display">
+                            <span class="leverage-value" id="leverageValue">10x</span>
+                            <span class="leverage-risk" id="leverageRisk">低风险</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label class="setting-label">保证金模式</label>
+                    <div class="margin-mode-selector">
+                        <div class="mode-option active" data-mode="isolated">
+                            <div class="mode-radio"></div>
+                            <div class="mode-info">
+                                <div class="mode-name">逐仓模式</div>
+                                <div class="mode-desc">每个仓位独立保证金</div>
+                            </div>
+                        </div>
+                        <div class="mode-option" data-mode="cross">
+                            <div class="mode-radio"></div>
+                            <div class="mode-info">
+                                <div class="mode-name">全仓模式</div>
+                                <div class="mode-desc">共享账户全部保证金</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label class="setting-label">风险警告</label>
+                    <div class="risk-warning">
+                        <div class="warning-icon">⚠️</div>
+                        <div class="warning-text">
+                            <p>合约交易具有高风险，可能导致本金损失</p>
+                            <p>请合理配置杠杆，设置止损止盈</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Action Buttons -->
+        <section class="action-buttons">
+            <button class="btn-secondary" onclick="window.location.href='/'">
+                取消
+            </button>
+            <button class="btn-primary" id="continueBtn" disabled>
+                继续下一步
+            </button>
+        </section>
+    </div>
+
+    
+    <script>
+        // Strategy creation page initialization
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeStrategyCreation();
+        });
+
+        function initializeStrategyCreation() {
+            console.log('Initializing Strategy Creation...');
+            
+            // Mode selection
+            const modeCards = document.querySelectorAll('.mode-card');
+            const strategyTypeCards = document.querySelectorAll('.strategy-type-card');
+            const continueBtn = document.getElementById('continueBtn');
+            
+            let selectedMode = null;
+            let selectedType = null;
+            
+            // Mode selection
+            modeCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    modeCards.forEach(c => c.classList.remove('selected'));
+                    this.classList.add('selected');
+                    
+                    selectedMode = this.dataset.mode;
+                    
+                    // Show strategy type selection
+                    document.getElementById('strategyTypeSection').style.display = 'block';
+                    
+                    // Show contract settings if contract mode
+                    if (selectedMode === 'contract') {
+                        document.getElementById('contractSettings').style.display = 'block';
+                        initializeLeverageSlider();
+                    } else {
+                        document.getElementById('contractSettings').style.display = 'none';
+                    }
+                    
+                    checkContinueButton();
+                });
+            });
+            
+            // Strategy type selection
+            strategyTypeCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    strategyTypeCards.forEach(c => c.classList.remove('selected'));
+                    this.classList.add('selected');
+                    
+                    selectedType = this.dataset.type;
+                    checkContinueButton();
+                });
+            });
+            
+            // Continue button
+            continueBtn.addEventListener('click', function() {
+                if (selectedMode && selectedType) {
+                    // Navigate to appropriate page based on selections
+                    let targetPage = '';
+                    
+                    if (selectedType === 'visual') {
+                        targetPage = 'strategy-visual-builder.html';
+                    } else if (selectedType === 'code') {
+                        targetPage = 'strategy-code-editor.html';
+                    }
+                    
+                    // Store selections in session storage
+                    sessionStorage.setItem('strategyMode', selectedMode);
+                    sessionStorage.setItem('strategyType', selectedType);
+                    
+                    if (selectedMode === 'contract') {
+                        const leverage = document.getElementById('leverageSlider').value;
+                        const marginMode = document.querySelector('.mode-option.active').dataset.mode;
+                        sessionStorage.setItem('contractLeverage', leverage);
+                        sessionStorage.setItem('contractMarginMode', marginMode);
+                    }
+                    
+                    window.location.href = targetPage;
+                }
+            });
+            
+            function checkContinueButton() {
+                continueBtn.disabled = !(selectedMode && selectedType);
+            }
+        }
+        
+        function initializeLeverageSlider() {
+            const slider = document.getElementById('leverageSlider');
+            const leverageValue = document.getElementById('leverageValue');
+            const leverageRisk = document.getElementById('leverageRisk');
+            
+            function updateLeverageDisplay() {
+                const value = parseInt(slider.value);
+                leverageValue.textContent = value + 'x';
+                
+                // Update risk level
+                let riskText = '';
+                let riskColor = '';
+                
+                if (value <= 10) {
+                    riskText = '低风险';
+                    riskColor = '#10b981';
+                } else if (value <= 25) {
+                    riskText = '中等风险';
+                    riskColor = '#f59e0b';
+                } else if (value <= 50) {
+                    riskText = '高风险';
+                    riskColor = '#ef4444';
+                } else {
+                    riskText = '极高风险';
+                    riskColor = '#dc2626';
+                }
+                
+                leverageRisk.textContent = riskText;
+                leverageRisk.style.color = riskColor;
+            }
+            
+            slider.addEventListener('input', updateLeverageDisplay);
+            updateLeverageDisplay();
+            
+            // Margin mode selection
+            const marginModeOptions = document.querySelectorAll('.mode-option');
+            marginModeOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    marginModeOptions.forEach(o => o.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+        }
+    </script>
+</body>
+</html>

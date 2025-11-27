@@ -1,0 +1,3 @@
+@media (max-width: 1024px){ .admin-container{ flex-direction: column; } .admin-sidebar{ position: static; width: 100%; height: auto; } .admin-main{ margin-left: 0; } .admin-stats{ grid-template-columns: repeat(2, minmax(200px,1fr)); } }
+@media (max-width: 768px){ .topbar nav .nav-left{ display: none; } .admin-stats{ grid-template-columns: repeat(1, minmax(200px,1fr)); } .table-header{ flex-direction: column; gap: 8px; } .virt-table table{ font-size: 12px; } .content.container{ padding: 10px; } }
+@media (max-width: 480px){ .btn{ padding: 6px 10px; } h1,h2,h3{ font-size: 90%; } }

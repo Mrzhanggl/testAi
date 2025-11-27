@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>策略监控 - AI策略交易平台</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="strategy-monitoring-container">
+        <!-- Header -->
+        <header class="monitoring-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1 class="monitoring-title">策略监控</h1>
+                    <div class="monitoring-status">
+                        <span class="status-indicator active"></span>
+                        <span class="status-text">实时监控中</span>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="monitoring-actions">
+                        <button class="btn btn-outline" id="refreshBtn">
+                            <i class="fas fa-sync-alt"></i>
+                            刷新数据
+                        </button>
+                        <button class="btn btn-primary" id="alertSettingsBtn">
+                            <i class="fas fa-bell"></i>
+                            告警设置
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Strategy Overview Cards -->
+        <section class="strategy-overview">
+            <div class="overview-grid">
+                <div class="overview-card">
+                    <div class="card-header">
+                        <h3>运行中策略</h3>
+                        <span class="card-badge success">8</span>
+                    </div>
+                    <div class="card-content">
+                        <div class="metric-value">8</div>
+                        <div class="metric-change positive">+2 今日</div>
+                    </div>
+                </div>
+                <div class="overview-card">
+                    <div class="card-header">
+                        <h3>今日收益</h3>
+                        <span class="card-badge">¥</span>
+                    </div>
+                    <div class="card-content">
+                        <div class="metric-value positive">+¥2,847</div>
+                        <div class="metric-change positive">+3.2%</div>
+                    </div>
+                </div>
+                <div class="overview-card">
+                    <div class="card-header">
+                        <h3>总资产</h3>
+                        <span class="card-badge">¥</span>
+                    </div>
+                    <div class="card-content">
+                        <div class="metric-value">¥95,234</div>
+                        <div class="metric-change positive">+12.5%</div>
+                    </div>
+                </div>
+                <div class="overview-card">
+                    <div class="card-header">
+                        <h3>活跃告警</h3>
+                        <span class="card-badge warning">3</span>
+                    </div>
+                    <div class="card-content">
+                        <div class="metric-value warning">3</div>
+                        <div class="metric-change">需要处理</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Strategy Monitoring Grid -->
+        <section class="monitoring-grid">
+            <div class="monitoring-sidebar">
+                <div class="filter-section">
+                    <h3>策略筛选</h3>
+                    <div class="filter-group">
+                        <label class="filter-label">状态</label>
+                        <select class="filter-select" id="statusFilter">
+                            <option value="all">全部状态</option>
+                            <option value="running">运行中</option>
+                            <option value="stopped">已停止</option>
+                            <option value="error">异常</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">交易类型</label>
+                        <select class="filter-select" id="typeFilter">
+                            <option value="all">全部类型</option>
+                            <option value="spot">现货</option>
+                            <option value="contract">合约</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">排序方式</label>
+                        <select class="filter-select" id="sortFilter">
+                            <option value="profit">按收益排序</option>
+                            <option value="name">按名称排序</option>
+                            <option value="time">按时间排序</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="monitoring-main">
+                <div class="strategy-cards" id="strategyCards">
+                    <!-- Strategy cards will be dynamically generated -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Real-time Performance Chart -->
+        <section class="performance-section">
+            <div class="section-header">
+                <h2>实时性能图表</h2>
+                <div class="chart-controls">
+                    <button class="chart-btn active" data-period="1h">1小时</button>
+                    <button class="chart-btn" data-period="4h">4小时</button>
+                    <button class="chart-btn" data-period="1d">1天</button>
+                    <button class="chart-btn" data-period="7d">7天</button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="performanceChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Recent Alerts -->
+        <section class="alerts-section">
+            <div class="section-header">
+                <h2>最近告警</h2>
+                <button class="btn btn-text" id="viewAllAlerts">查看全部</button>
+            </div>
+            <div class="alerts-list" id="alertsList">
+                <!-- Alerts will be dynamically generated -->
+            </div>
+        </section>
+    </div>
+
+    <!-- Alert Settings Modal -->
+    <div class="modal" id="alertSettingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>告警设置</h3>
+                <button class="modal-close" id="closeAlertSettings">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="alert-settings-form">
+                    <div class="form-group">
+                        <label class="form-label">收益告警阈值</label>
+                        <div class="input-group">
+                            <input type="number" class="form-input" id="profitAlertThreshold" value="5" step="0.1">
+                            <span class="input-suffix">%</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">亏损告警阈值</label>
+                        <div class="input-group">
+                            <input type="number" class="form-input" id="lossAlertThreshold" value="-3" step="0.1">
+                            <span class="input-suffix">%</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">最大回撤告警</label>
+                        <div class="input-group">
+                            <input type="number" class="form-input" id="maxDrawdownAlert" value="10" step="0.1">
+                            <span class="input-suffix">%</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-checkbox">
+                            <input type="checkbox" id="enableEmailAlerts" checked>
+                            <span class="checkbox-custom"></span>
+                            启用邮件告警
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-checkbox">
+                            <input type="checkbox" id="enablePushAlerts" checked>
+                            <span class="checkbox-custom"></span>
+                            启用推送告警
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="cancelAlertSettings">取消</button>
+                <button class="btn btn-primary" id="saveAlertSettings">保存设置</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Strategy Details Modal -->
+    <div class="modal" id="strategyDetailsModal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3 id="strategyDetailsTitle">策略详情</h3>
+                <button class="modal-close" id="closeStrategyDetails">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="strategy-details-tabs">
+                    <div class="tab-nav">
+                        <button class="tab-btn active" data-tab="overview">概览</button>
+                        <button class="tab-btn" data-tab="trades">交易记录</button>
+                        <button class="tab-btn" data-tab="performance">性能分析</button>
+                        <button class="tab-btn" data-tab="logs">运行日志</button>
+                    </div>
+                    <div class="tab-content">
+                        <div class="tab-panel active" id="overviewTab">
+                            <div class="strategy-overview-content">
+                                <div class="overview-stats">
+                                    <div class="stat-item">
+                                        <label>总收益</label>
+                                        <value class="positive" id="detailTotalProfit">+¥1,234</value>
+                                    </div>
+                                    <div class="stat-item">
+                                        <label>收益率</label>
+                                        <value class="positive" id="detailTotalReturn">+8.5%</value>
+                                    </div>
+                                    <div class="stat-item">
+                                        <label>胜率</label>
+                                        <value id="detailWinRate">65.2%</value>
+                                    </div>
+                                    <div class="stat-item">
+                                        <label>交易次数</label>
+                                        <value id="detailTradeCount">42</value>
+                                    </div>
+                                </div>
+                                <div class="overview-chart">
+                                    <canvas id="strategyDetailChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-panel" id="tradesTab">
+                            <div class="trades-table-container">
+                                <table class="trades-table" id="tradesTable">
+                                    <thead>
+                                        <tr>
+                                            <th>时间</th>
+                                            <th>交易对</th>
+                                            <th>方向</th>
+                                            <th>价格</th>
+                                            <th>数量</th>
+                                            <th>收益</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tradesTableBody">
+                                        <!-- Trades will be populated here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="tab-panel" id="performanceTab">
+                            <div class="performance-metrics">
+                                <div class="metrics-grid">
+                                    <div class="metric-card">
+                                        <h4>夏普比率</h4>
+                                        <value id="sharpeRatio">1.42</value>
+                                    </div>
+                                    <div class="metric-card">
+                                        <h4>最大回撤</h4>
+                                        <value class="negative" id="maxDrawdown">-5.8%</value>
+                                    </div>
+                                    <div class="metric-card">
+                                        <h4>波动率</h4>
+                                        <value id="volatility">12.3%</value>
+                                    </div>
+                                    <div class="metric-card">
+                                        <h4>收益回撤比</h4>
+                                        <value id="returnDrawdownRatio">1.47</value>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-panel" id="logsTab">
+                            <div class="logs-container" id="logsContainer">
+                                <!-- Logs will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="strategy-monitoring.js"></script>
+</body>
+</html>

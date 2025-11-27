@@ -1,0 +1,2034 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>交易信号 - 数字币货币AI</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script>
+      // 预览环境下屏蔽 Vite HMR 连接错误与相关日志
+      try {
+        (function(){
+          var RealWS = window.WebSocket;
+          window.WebSocket = function(url, protocols){
+            try {
+              var u = String(url||'');
+              if (u.includes('5173') || u.includes('5174') || u.includes('vite') || u.includes('hmr')) {
+                return { close:function(){}, addEventListener:function(){}, removeEventListener:function(){}, send:function(){}, readyState:3 };
+              }
+            } catch(_){}
+            return new RealWS(url, protocols);
+          };
+          window.__vite__ = { disableHMR: true };
+          var origError = console.error;
+          console.error = function(){
+            try {
+              var msg = Array.prototype.slice.call(arguments).map(function(a){ return String(a); }).join(' ');
+              if (msg.includes('@vite/client') || msg.includes('vite') || msg.includes('WebSocket') || msg.includes('hmr') || msg.includes('hot')) return;
+            } catch(_){}
+            return origError.apply(console, arguments);
+          };
+          // 同时屏蔽WebSocket连接错误
+          var origWarn = console.warn;
+          console.warn = function(){
+            try {
+              var msg = Array.prototype.slice.call(arguments).map(function(a){ return String(a); }).join(' ');
+              if (msg.includes('WebSocket') || msg.includes('ws://') || msg.includes('wss://')) return;
+            } catch(_){}
+            return origWarn.apply(console, arguments);
+          };
+        })();
+      } catch(_){}
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            background-attachment: fixed;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #1f2937;
+        }
+        
+        .signals-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .signals-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 30px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border-radius: var(--border-radius);
+            color: white;
+            box-shadow: var(--shadow-medium);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .signals-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.98);
+            padding: 25px 20px;
+            border-radius: var(--border-radius-small);
+            box-shadow: var(--shadow-light);
+            text-align: center;
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            color: #1f2937;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stat-label {
+            font-size: 13px;
+            color: #4b5563;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .buy-signal { color: #059669; font-weight: 700; }
+        .sell-signal { color: #dc2626; font-weight: 700; }
+        .neutral-signal { color: #4b5563; font-weight: 700; }
+        
+        .signals-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .signal-panel {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: var(--border-radius-small);
+            padding: 30px;
+            box-shadow: var(--shadow-light);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            transition: var(--transition);
+        }
+        
+        .panel-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #1f2937;
+            position: relative;
+            padding-bottom: 15px;
+        }
+
+        .panel-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 50px;
+            height: 3px;
+            background: var(--primary-gradient);
+            border-radius: 2px;
+        }
+        
+        .signal-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .signal-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            margin-bottom: 12px;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: var(--border-radius-smaller);
+            border-left: 6px solid #e5e7eb;
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-light);
+        }
+        
+        .signal-item:hover {
+            background: #f3f4f6;
+            transform: translateX(2px);
+        }
+        
+        .signal-item.buy {
+            border-left-color: #059669;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(255, 255, 255, 0.98) 100%);
+        }
+        
+        .signal-item.sell {
+            border-left-color: #dc2626;
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(255, 255, 255, 0.98) 100%);
+        }
+        
+        .signal-info {
+            flex: 1;
+        }
+        
+        .signal-symbol {
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 6px;
+            color: #1f2937;
+        }
+        
+        .signal-details {
+            font-size: 13px;
+            color: #4b5563;
+            font-weight: 500;
+        }
+        
+        .signal-price {
+            font-weight: 700;
+            font-size: 16px;
+            color: #1f2937;
+        }
+        
+        .signal-time {
+            font-size: 12px;
+            color: #6b7283;
+            margin-left: 10px;
+            font-weight: 500;
+        }
+        
+        .market-data {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .market-item {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: var(--border-radius-smaller);
+            text-align: center;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(10px);
+            transition: var(--transition);
+        }
+
+        .market-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-medium);
+        }
+        
+        .market-symbol {
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 10px;
+            color: #1f2937;
+        }
+        
+        .market-price {
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 6px;
+            color: #1f2937;
+        }
+        
+        .market-change {
+            font-size: 14px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 12px;
+            display: inline-block;
+        }
+
+        .positive { 
+            color: #047857;
+            background: rgba(16, 185, 129, 0.1);
+        }
+        .negative { 
+            color: #dc2626;
+            background: rgba(239, 68, 68, 0.1);
+        }
+        
+        .positive { color: #10b981; }
+        .negative { color: #ef4444; }
+        
+        .trading-status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 25px 30px;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: var(--border-radius-small);
+            box-shadow: var(--shadow-light);
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            position: relative;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+        }
+        
+        .status-active { 
+            background: #10b981;
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-green 2s infinite;
+        }
+        .status-inactive { 
+            background: #ef4444;
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            animation: pulse-red 2s infinite;
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .control-panel {
+            background: rgba(255, 255, 255, 0.98);
+            padding: 30px;
+            border-radius: var(--border-radius-small);
+            box-shadow: var(--shadow-light);
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            position: relative;
+        }
+        
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: var(--border-radius-smaller);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 700;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-light);
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: var(--transition);
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+        
+        .btn-primary { 
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+        .btn-success { 
+            background: var(--success-gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+        .btn-danger { 
+            background: var(--danger-gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+        }
+        .btn-warning { 
+            background: var(--warning-gradient);
+            color: #92400e;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        }
+        .btn-info { 
+            background: var(--info-gradient);
+            color: #1e40af;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+        
+        .chart-container {
+            background: rgba(255, 255, 255, 0.98);
+            padding: 30px;
+            border-radius: var(--border-radius-small);
+            box-shadow: var(--shadow-light);
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+        }
+        
+        #performance-chart {
+            width: 100%;
+            height: 300px;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: var(--border-radius-smaller);
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(5px);
+        }
+        
+        .filter-controls {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            background: rgba(255, 255, 255, 0.5);
+            padding: 20px;
+            border-radius: var(--border-radius-smaller);
+            backdrop-filter: blur(5px);
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .filter-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4b5563;
+            margin-bottom: 6px;
+        }
+        
+        .filter-select {
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: var(--border-radius-smaller);
+            font-size: 14px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #1f2937;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #4b5563;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: var(--border-radius-smaller);
+            margin: 10px 0;
+        }
+        
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.7;
+            color: #6b7283;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            padding: 20px 25px;
+            border-radius: var(--border-radius-smaller);
+            color: white;
+            font-weight: 600;
+            z-index: 10000;
+            max-width: 350px;
+            word-wrap: break-word;
+            box-shadow: var(--shadow-heavy);
+            transform: translateX(100%);
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.success { 
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.9) 0%, rgba(5, 150, 105, 0.9) 100%);
+        }
+        .notification.error { 
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.9) 0%, rgba(220, 38, 38, 0.9) 100%);
+        }
+        .notification.info { 
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.9) 0%, rgba(37, 99, 235, 0.9) 100%);
+        }
+        .notification.warning { 
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.9) 0%, rgba(217, 119, 6, 0.9) 100%);
+        }
+        
+        @media (max-width: 768px) {
+            .signals-grid {
+                grid-template-columns: 1fr;
+                gap: 25px;
+            }
+            
+            .signals-header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+                padding: 25px;
+            }
+            
+            .control-buttons {
+                justify-content: center;
+                gap: 12px;
+            }
+            
+            .filter-controls {
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            .signals-stats {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 20px;
+            }
+
+            .signal-item {
+                padding: 15px;
+                margin-bottom: 10px;
+            }
+
+            .btn {
+                padding: 10px 20px;
+                font-size: 13px;
+            }
+        }
+
+        /* Enhanced Animations */
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { 
+                box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
+            }
+            50% { 
+                box-shadow: 0 0 0 10px rgba(59, 130, 246, 0);
+            }
+        }
+
+        .animate-slide-in {
+            animation: slideInUp 0.6s ease-out;
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        .pulse-glow {
+            animation: pulse-glow 2s infinite;
+        }
+
+        /* Glass morphism effect */
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Enhanced scrollbar */
+        .signal-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .signal-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .signal-list::-webkit-scrollbar-thumb {
+            background: var(--primary-gradient);
+            border-radius: 4px;
+        }
+
+        .signal-list::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary-gradient);
+        }
+    </style>
+  </head>
+  <body>
+    <div class="signals-container">
+      <!-- Header -->
+      <div class="signals-header animate-slide-in">
+        <div>
+          <h1 style="margin: 0; font-size: 2.5rem; font-weight: 700; background: linear-gradient(45deg, #fff, #f0f9ff); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">📡 交易信号监控中心</h1>
+          <p style="margin: 8px 0 0 0; opacity: 0.9; font-size: 1.1rem; font-weight: 300;">实时监控策略信号和市场数据</p>
+        </div>
+        <div style="text-align: right; background: rgba(255, 255, 255, 0.1); padding: 20px; border-radius: var(--border-radius-smaller); backdrop-filter: blur(10px);">
+          <div style="font-size: 2rem; font-weight: bold; font-family: 'Courier New', monospace;" id="current-time">--:--:--</div>
+          <div style="font-size: 13px; opacity: 0.8; margin-top: 5px;">服务器时间</div>
+          <div style="font-size: 11px; opacity: 0.6; margin-top: 2px;">实时更新</div>
+          <div style="margin-top: 10px;"><a href="/admin" id="admin-link-signals" style="color: #fbbf24; font-weight: 600;">🔒 管理后台</a></div>
+        </div>
+      </div>
+      
+      <!-- Trading Status -->
+      <div class="trading-status animate-fade-in">
+        <div class="status-indicator">
+          <div class="status-dot pulse-glow" id="trading-status-dot"></div>
+          <span id="trading-status-text" style="font-weight: 600; font-size: 1.1rem;">系统初始化中...</span>
+        </div>
+        <div style="text-align: center;">
+          <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">交易模式</div>
+          <div id="trading-mode" style="font-weight: 700; font-size: 14px; color: #059669;">模拟交易</div>
+        </div>
+        <div style="text-align: center;">
+          <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">连接状态</div>
+          <div id="connection-status" style="font-weight: 700; font-size: 14px; color: #10b981;">已连接</div>
+        </div>
+        <div style="text-align: center;">
+          <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">系统状态</div>
+          <div style="font-weight: 700; font-size: 14px; color: #3b82f6;">运行中</div>
+        </div>
+      </div>
+      
+      <!-- Control Panel -->
+      <div class="control-panel animate-fade-in">
+        <div class="panel-title">
+          <span style="font-size: 24px;">🎛️</span>
+          <span style="background: linear-gradient(45deg, #3b82f6, #8b5cf6); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">控制面板</span>
+        </div>
+        <div class="control-buttons">
+          <button class="btn btn-success" onclick="startSignalMonitoring()">
+            <span style="margin-right: 8px;">▶️</span>开始监控
+          </button>
+          <button class="btn btn-danger" onclick="stopSignalMonitoring()">
+            <span style="margin-right: 8px;">⏹️</span>停止监控
+          </button>
+          <button class="btn btn-primary" onclick="clearAllSignals()">
+            <span style="margin-right: 8px;">🗑️</span>清空信号
+          </button>
+          <button class="btn btn-warning" onclick="exportSignals()">
+            <span style="margin-right: 8px;">📥</span>导出数据
+          </button>
+          <button class="btn btn-primary" onclick="toggleAutoRefresh()">
+            <span style="margin-right: 8px;">🔄</span>自动刷新
+          </button>
+          <button class="btn btn-info" onclick="loadSignalsFromBackend()">
+            <span style="margin-right: 8px;">🌐</span>加载后端数据
+          </button>
+        </div>
+      </div>
+      
+      <!-- Statistics -->
+      <div class="signals-stats animate-fade-in">
+        <div class="stat-card animate-slide-in" style="animation-delay: 0.1s;">
+          <div class="stat-value buy-signal" id="total-signals" style="font-size: 2.2rem; font-weight: 800;">0</div>
+          <div class="stat-label">总信号数</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 8px;">今日新增</div>
+        </div>
+        <div class="stat-card animate-slide-in" style="animation-delay: 0.2s;">
+          <div class="stat-value buy-signal" id="buy-signals" style="font-size: 2.2rem; font-weight: 800;">0</div>
+          <div class="stat-label">买入信号</div>
+          <div style="font-size: 11px; color: #10b981; margin-top: 8px;">↗ 趋势向上</div>
+        </div>
+        <div class="stat-card animate-slide-in" style="animation-delay: 0.3s;">
+          <div class="stat-value sell-signal" id="sell-signals" style="font-size: 2.2rem; font-weight: 800;">0</div>
+          <div class="stat-label">卖出信号</div>
+          <div style="font-size: 11px; color: #ef4444; margin-top: 8px;">↘ 谨慎操作</div>
+        </div>
+        <div class="stat-card animate-slide-in" style="animation-delay: 0.4s;">
+          <div class="stat-value neutral-signal" id="total-trades" style="font-size: 2.2rem; font-weight: 800;">0</div>
+          <div class="stat-label">执行交易</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 8px;">已完成</div>
+        </div>
+        <div class="stat-card animate-slide-in" style="animation-delay: 0.5s;">
+          <div class="stat-value neutral-signal" id="win-rate" style="font-size: 2.2rem; font-weight: 800;">0%</div>
+          <div class="stat-label">胜率</div>
+          <div style="font-size: 11px; color: #f59e0b; margin-top: 8px;">📊 统计分析</div>
+        </div>
+        <div class="stat-card animate-slide-in" style="animation-delay: 0.6s;">
+          <div class="stat-value neutral-signal" id="profit-factor" style="font-size: 2.2rem; font-weight: 800;">0.00</div>
+          <div class="stat-label">盈亏比</div>
+          <div style="font-size: 11px; color: #8b5cf6; margin-top: 8px;">💰 收益指标</div>
+        </div>
+      </div>
+      
+      <!-- Market Data -->
+      <div class="signal-panel animate-fade-in">
+        <div class="panel-title">
+          <span style="font-size: 24px;">📊</span>
+          <span style="background: linear-gradient(45deg, #10b981, #059669); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">实时市场数据</span>
+        </div>
+        <div class="market-data" id="market-data">
+          <div class="empty-state">
+            <div class="empty-state-icon" style="font-size: 64px;">📈</div>
+            <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">等待市场数据...</div>
+            <div style="font-size: 14px; opacity: 0.7;">连接中，请稍候</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Signals Grid -->
+      <div class="signals-grid animate-fade-in">
+        <!-- Trading Signals -->
+        <div class="signal-panel animate-slide-in" style="animation-delay: 0.2s;">
+          <div class="panel-title">
+            <span style="font-size: 24px;">🎯</span>
+            <span style="background: linear-gradient(45deg, #3b82f6, #8b5cf6); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">交易信号</span>
+            <div style="margin-left: auto; background: rgba(59, 130, 246, 0.1); padding: 8px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; color: #3b82f6;">
+              <span id="signal-count-badge">0</span> 个信号
+            </div>
+          </div>
+          <div class="filter-controls">
+            <div class="filter-group">
+              <label class="filter-label">信号类型</label>
+              <select class="filter-select" id="signal-type-filter" onchange="filterSignals()">
+                <option value="all">全部信号</option>
+                <option value="buy">🟢 买入信号</option>
+                <option value="sell">🔴 卖出信号</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label class="filter-label">交易品种</label>
+              <select class="filter-select" id="symbol-filter" onchange="filterSignals()">
+                <option value="all">全部币种</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label class="filter-label">策略来源</label>
+              <select class="filter-select" id="strategy-filter" onchange="filterSignals()">
+                <option value="all">全部策略</option>
+              </select>
+            </div>
+          </div>
+          <div class="signal-list" id="trading-signals">
+            <div class="empty-state">
+              <div class="empty-state-icon" style="font-size: 48px;">📡</div>
+              <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">等待交易信号...</div>
+              <div style="font-size: 14px; opacity: 0.7;">点击"开始监控"接收实时信号</div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Executed Trades -->
+        <div class="signal-panel animate-slide-in" style="animation-delay: 0.4s;">
+          <div class="panel-title">
+            <span style="font-size: 24px;">💰</span>
+            <span style="background: linear-gradient(45deg, #f59e0b, #d97706); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">执行交易</span>
+            <div style="margin-left: auto; background: rgba(245, 158, 11, 0.1); padding: 8px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; color: #d97706;">
+              <span id="trade-count-badge">0</span> 笔交易
+            </div>
+          </div>
+          <div class="signal-list" id="executed-trades">
+            <div class="empty-state">
+              <div class="empty-state-icon" style="font-size: 48px;">💼</div>
+              <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">等待交易执行...</div>
+              <div style="font-size: 14px; opacity: 0.7;">信号触发后将自动执行</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Performance Chart -->
+      <div class="chart-container animate-fade-in">
+        <div class="panel-title">
+          <span style="font-size: 24px;">📈</span>
+          <span style="background: linear-gradient(45deg, #8b5cf6, #ec4899); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">策略绩效图表</span>
+          <div style="margin-left: auto; display: flex; gap: 15px; align-items: center;">
+            <div style="background: rgba(16, 185, 129, 0.1); padding: 6px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #059669;">
+              🟢 盈利
+            </div>
+            <div style="background: rgba(239, 68, 68, 0.1); padding: 6px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #dc2626;">
+              🔴 亏损
+            </div>
+          </div>
+        </div>
+        <canvas id="performance-chart" style="background: rgba(255, 255, 255, 0.5); border-radius: var(--border-radius-smaller); backdrop-filter: blur(5px);"></canvas>
+      </div>
+    </div>
+    <div class="admin-table" style="margin: 16px 20px;">
+      <div class="table-header">
+        <h3 class="table-title">📊 K线与深度</h3>
+      </div>
+      <div id="kline-container-signals" style="width:100%;height:360px;border:1px solid var(--border-color);margin-bottom:10px;"></div>
+      <div id="time-container-signals" style="width:100%;height:180px;border:1px solid var(--border-color);margin-bottom:10px;"></div>
+      <div id="depth-container-signals" style="width:100%;height:180px;border:1px solid var(--border-color);"></div>
+    </div>
+    <div class="admin-table" style="margin: 16px 20px;">
+      <div class="table-header">
+        <h3 class="table-title">⚙️ 交易面板</h3>
+        <div class="action-buttons">
+          <button class="btn btn-primary btn-small" id="auto-trade-start">开始自动交易</button>
+          <button class="btn btn-outline btn-small" id="auto-trade-stop">停止自动交易</button>
+        </div>
+      </div>
+      <div style="padding:12px; color:var(--text-secondary);" id="trading-perf"></div>
+      <div class="admin-table" style="margin-top:8px;">
+        <div class="table-header"><h3 class="table-title">持仓</h3></div>
+        <table>
+          <thead><tr><th>交易对</th><th>数量</th><th>均价</th><th>已实现盈亏</th></tr></thead>
+          <tbody id="trading-positions"><tr><td colspan="4">加载中...</td></tr></tbody>
+        </table>
+      </div>
+      <div class="admin-table" style="margin-top:8px;">
+        <div class="table-header"><h3 class="table-title">交易记录</h3></div>
+        <table>
+          <thead><tr><th>时间</th><th>交易对</th><th>方向</th><th>数量</th><th>价格</th></tr></thead>
+          <tbody id="trading-trades"><tr><td colspan="5">加载中...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    
+    <script src="js/state-manager.js"></script>
+    <script src="js/auth-manager.js"></script>
+    <script src="js/error-monitor.js"></script>
+    <script src="js/indicator-cache.js"></script>
+    <script src="js/klinecharts-stub.js"></script>
+    <script src="js/chart-manager.js"></script>
+    <script src="js/trading-engine.js"></script>
+    <script src="js/api-service.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/optimization-manager.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        window.addEventListener('state:signals', function(e){ try { if (Array.isArray(e.detail)) { window.__signals = e.detail; } } catch(_){} });
+        window.addEventListener('state:market', function(e){ try { window.__market = e.detail || {}; } catch(_){} });
+        // 全局变量
+        let isMonitoring = false;
+        let autoRefresh = false;
+        let refreshInterval;
+        let signals = [];
+        let trades = [];
+        let marketData = {};
+        let performanceData = [];
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 添加加载动画
+            showLoadingAnimation();
+            
+            setTimeout(() => {
+                hideLoadingAnimation();
+                updateTime();
+                setInterval(updateTime, 1000);
+                loadExistingSignals();
+                setupEventListeners();
+                setupBroadcastChannel();
+                setupWebSocketListeners();
+                initializeChart();
+                loadSignalsFromBackend();
+                showNotification('🚀 交易信号监控系统已启动', 'success');
+                initTradingPanel();
+                initSignalCharts();
+                
+                // 自动开始监控（可选）
+                // startSignalMonitoring();
+                try { /* admin path kept as /admin, proxy via nginx */ } catch(_){}
+            }, 1500);
+        });
+
+        function initSignalCharts(){
+            try {
+                const cm = ChartManager.getInstance();
+                cm.initKline('kline-container-signals');
+                cm.initTime('time-container-signals');
+                cm.initDepth('depth-container-signals');
+                cm.attachTradeInteraction('kline-container-signals');
+                cm.load('BTC/USDT','1h');
+            } catch(_){}
+        }
+
+        function setupBroadcastChannel(){
+            try {
+                var bc = new BroadcastChannel('signals');
+                bc.onmessage = function(e){
+                    try {
+                        handleNewSignal(e.data);
+                    } catch(_){}
+                };
+            } catch(_){}
+        }
+
+        function initTradingPanel(){
+            const startBtn = document.getElementById('auto-trade-start');
+            const stopBtn = document.getElementById('auto-trade-stop');
+            startBtn && startBtn.addEventListener('click', ()=>{ try { TradingEngine.getInstance().setAutoTrade(true); showNotification('自动交易已开启','success'); } catch(_){} });
+            stopBtn && stopBtn.addEventListener('click', ()=>{ try { TradingEngine.getInstance().setAutoTrade(false); showNotification('自动交易已停止','warning'); } catch(_){} });
+            window.addEventListener('trading:update', (e)=>{
+                try {
+                    const snap = e.detail || {};
+                    const posEl = document.getElementById('trading-positions');
+                    const trsEl = document.getElementById('trading-trades');
+                    const perfEl = document.getElementById('trading-perf');
+                    if (posEl) posEl.innerHTML = (snap.positions||[]).map(p=>`<tr><td>${p.symbol}</td><td>${p.qty.toFixed(4)}</td><td>${p.avg.toFixed(2)}</td><td>${(p.realized||0).toFixed(2)}</td></tr>`).join('') || '<tr><td colspan="4">无持仓</td></tr>';
+                    if (trsEl) trsEl.innerHTML = (snap.trades||[]).map(t=>`<tr><td>${new Date(t.ts).toLocaleString()}</td><td>${t.symbol}</td><td>${t.side}</td><td>${t.qty}</td><td>${t.price.toFixed(2)}</td></tr>`).join('') || '<tr><td colspan="5">暂无交易</td></tr>';
+                    if (perfEl) perfEl.textContent = `已实现收益: ${((snap.perf&&snap.perf.realized)||0).toFixed(2)} | 胜率: ${((snap.perf&&snap.perf.winRate)||0).toFixed(1)}%`;
+                } catch(_){}
+            });
+        }
+
+        // 显示加载动画
+        function showLoadingAnimation() {
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = 'loading-overlay';
+            loadingDiv.innerHTML = `
+                <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white;">
+                    <div style="font-size: 48px; margin-bottom: 20px; animation: pulse 1.5s infinite;">📊</div>
+                    <div style="font-size: 24px; font-weight: 700; margin-bottom: 10px;">交易信号监控系统</div>
+                    <div style="font-size: 16px; opacity: 0.8;">正在初始化...</div>
+                    <div style="width: 200px; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; margin-top: 20px; overflow: hidden;">
+                        <div style="width: 0%; height: 100%; background: white; border-radius: 2px; animation: loading-bar 1.5s ease-out forwards;"></div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(loadingDiv);
+            
+            // 添加加载动画样式
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes loading-bar {
+                    0% { width: 0%; }
+                    100% { width: 100%; }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        // 隐藏加载动画
+        function hideLoadingAnimation() {
+            const loadingDiv = document.getElementById('loading-overlay');
+            if (loadingDiv) {
+                loadingDiv.style.opacity = '0';
+                loadingDiv.style.transition = 'opacity 0.5s ease-out';
+                setTimeout(() => {
+                    loadingDiv.remove();
+                }, 500);
+            }
+        }
+        
+        // 更新时间
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = now.toLocaleTimeString('zh-CN');
+        }
+        
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 监听来自其他页面的信号
+            window.addEventListener('storage', function(e) {
+                if (e.key === 'tradingSignals') {
+                    loadExistingSignals();
+                }
+            });
+            
+            // 监听自定义事件
+            window.addEventListener('newTradingSignal', function(e) {
+                handleNewSignal(e.detail);
+            });
+            
+            // 监听来自策略页面的信号
+            window.addEventListener('message', function(e) {
+                if (e.data.type === 'trading_signal') {
+                    handleNewSignal(e.data);
+                }
+            });
+        }
+        
+        // 设置WebSocket监听器
+        function setupWebSocketListeners() {
+            try {
+                if (window.io) {
+                    const socket = window.io({ path: '/api/ws' });
+                    socket.on('connect', function(){ updateConnectionStatus(true) });
+                    socket.on('disconnect', function(){ updateConnectionStatus(false) });
+                    socket.on('trading_signal', function(sig){ handleBackendSignal(sig) });
+                    socket.on('market_data', function(md){ handleBackendMarketData(md) });
+                }
+            } catch(_){}
+            window.addEventListener('online', function(){ updateConnectionStatus(true) });
+            window.addEventListener('offline', function(){ updateConnectionStatus(false) });
+        }
+        
+        // 更新连接状态
+        function updateConnectionStatus(connected) {
+            const statusElement = document.getElementById('connection-status');
+            if (statusElement) {
+                statusElement.textContent = connected ? '已连接' : '未连接';
+                statusElement.style.color = connected ? '#10b981' : '#ef4444';
+            }
+        }
+        
+        // 从后端加载信号数据
+        async function loadSignalsFromBackend() {
+            try {
+                showNotification('🔄 正在从后端加载数据...', 'info');
+                
+                // 获取活跃信号 - 不依赖后端响应
+                try {
+                    const activeSignals = await window.apiService.getActiveSignals();
+                    if (activeSignals && activeSignals.length > 0) {
+                        signals = window.apiService.processSignals(activeSignals);
+                        updateTradingSignalsDisplay();
+                    }
+                } catch (apiError) {
+                    console.warn('活跃信号加载失败，使用本地数据:', apiError);
+                }
+                
+                // 获取信号历史 - 不依赖后端响应
+                try {
+                    const signalHistory = await window.apiService.getSignalHistory(50);
+                    if (signalHistory && signalHistory.length > 0) {
+                        const processedHistory = window.apiService.processSignals(signalHistory);
+                        
+                        // 合并信号，避免重复
+                        const existingIds = new Set(signals.map(s => s.id));
+                        const newSignals = processedHistory.filter(s => !existingIds.has(s.id));
+                        signals = [...signals, ...newSignals];
+                        
+                        updateTradingSignalsDisplay();
+                    }
+                } catch (apiError) {
+                    console.warn('信号历史加载失败，使用本地数据:', apiError);
+                }
+                
+                // 获取历史交易数据 - 不依赖后端响应
+                if (window.apiService.getTradeHistory) {
+                    try {
+                        const tradeHistory = await window.apiService.getTradeHistory(50);
+                        if (tradeHistory && tradeHistory.length > 0) {
+                            trades = tradeHistory.map(trade => ({
+                                ...trade,
+                                timestamp: new Date(trade.timestamp)
+                            }));
+                            updateExecutedTradesDisplay();
+                        }
+                    } catch (apiError) {
+                        console.warn('交易历史加载失败，使用本地数据:', apiError);
+                    }
+                }
+                
+                updateStatistics();
+                showNotification('✅ 数据加载完成', 'success');
+                
+            } catch (error) {
+                console.error('从后端加载数据失败:', error);
+                showNotification('⚠️ 后端数据加载失败，使用本地数据', 'warning');
+            }
+        }
+        
+        // 处理后端信号
+        function handleBackendSignal(signal) {
+            if (signal) {
+                if (!signal.type && signal.signal) signal.type = String(signal.signal).toLowerCase();
+                if (!signals.find(function(s){ return s.id === signal.id })) {
+                    signals.unshift(signal);
+                    if (signals.length > 100) { signals = signals.slice(0, 100) }
+                    updateTradingSignalsDisplay();
+                    updateStatistics();
+                    showNotification(`📊 ${(signal.type||'').toUpperCase()==='BUY'?'买入':'卖出'}信号: ${signal.symbol} @ ${Number(signal.price||0).toFixed(2)}`, (signal.type||'')==='buy' ? 'success' : 'warning');
+                }
+            }
+        }
+        
+        // 处理后端市场数据
+        function handleBackendMarketData(data) {
+            if (data.symbol && data.price) {
+                marketData[data.symbol] = {
+                    ...data,
+                    timestamp: new Date(data.timestamp || Date.now())
+                };
+                updateMarketDisplay();
+            }
+        }
+        
+        // 开始信号监控
+        async function startSignalMonitoring() {
+            if (isMonitoring) {
+                showNotification('⚠️ 监控已在运行中', 'warning');
+                return;
+            }
+            
+            try {
+                isMonitoring = true;
+                updateTradingStatus(true);
+                showNotification('🎯 信号监控已启动', 'success');
+                
+                // 尝试从后端获取实时信号
+                let backendOk = false;
+                try {
+                    await loadSignalsFromBackend();
+                    backendOk = (signals && signals.length > 0) || (trades && trades.length > 0);
+                } catch(_) { backendOk = false }
+                
+                // 仅在后端不可用或无数据时模拟
+                if (!backendOk) simulateRealTimeSignals();
+                
+                // 如果启用了自动刷新
+                if (autoRefresh) {
+                    startAutoRefresh();
+                }
+                
+                // 定期从后端刷新数据
+                startBackendRefresh();
+                
+            } catch (error) {
+                console.error('启动信号监控失败:', error);
+                showNotification('⚠️ 启动监控失败，使用本地模式', 'warning');
+                
+                // 回退到本地模式
+                isMonitoring = true;
+                updateTradingStatus(true);
+                simulateRealTimeSignals();
+                if (autoRefresh) {
+                    startAutoRefresh();
+                }
+            }
+        }
+        
+        // 停止信号监控
+        function stopSignalMonitoring() {
+            if (!isMonitoring) {
+                showNotification('⚠️ 监控未在运行', 'warning');
+                return;
+            }
+            
+            isMonitoring = false;
+            updateTradingStatus(false);
+            showNotification('⏹️ 信号监控已停止', 'info');
+            
+            // 停止自动刷新
+            if (autoRefresh) {
+                stopAutoRefresh();
+            }
+            
+            // 停止后端刷新
+            stopBackendRefresh();
+        }
+        
+        // 开始后端数据刷新
+        let backendRefreshInterval;
+        
+        function startBackendRefresh() {
+            if (backendRefreshInterval) {
+                clearInterval(backendRefreshInterval);
+            }
+            
+            backendRefreshInterval = setInterval(async () => {
+                if (isMonitoring) {
+                    try {
+                        await loadSignalsFromBackend();
+                    } catch (error) {
+                        console.error('后端数据刷新失败:', error);
+                    }
+                }
+            }, 10000); // 每10秒刷新一次
+        }
+        
+        // 停止后端数据刷新
+        function stopBackendRefresh() {
+            if (backendRefreshInterval) {
+                clearInterval(backendRefreshInterval);
+                backendRefreshInterval = null;
+            }
+        }
+        
+        // 更新交易状态
+        function updateTradingStatus(active) {
+            const dot = document.getElementById('trading-status-dot');
+            const text = document.getElementById('trading-status-text');
+            
+            if (active) {
+                dot.className = 'status-dot status-active';
+                text.textContent = '监控运行中';
+            } else {
+                dot.className = 'status-dot status-inactive';
+                text.textContent = '监控已停止';
+            }
+        }
+        
+        // 模拟实时信号生成
+        function simulateRealTimeSignals() {
+            if (!isMonitoring) return;
+            
+            // 生成市场数据
+            generateMarketData();
+            
+            // 生成交易信号
+            generateTradingSignals();
+            
+            // 生成模拟交易
+            generateExecutedTrades();
+            
+            // 更新绩效数据
+            updatePerformanceData();
+            
+            // 继续下一轮
+            setTimeout(simulateRealTimeSignals, 5000); // 每5秒更新一次
+        }
+        
+        // 生成市场数据
+        function generateMarketData() {
+            const symbols = ['BTC/USDT', 'ETH/USDT', 'DOT/USDT', 'ADA/USDT', 'SOL/USDT'];
+            const now = Date.now();
+            
+            symbols.forEach(symbol => {
+                if (!marketData[symbol] || Math.random() > 0.7) { // 30% 概率更新
+                    const basePrice = symbol.includes('BTC') ? 45000 : symbol.includes('ETH') ? 3000 : 20;
+                    const price = basePrice + (Math.random() - 0.5) * basePrice * 0.1;
+                    const change = (Math.random() - 0.5) * 0.05; // ±2.5% 变化
+                    
+                    marketData[symbol] = {
+                        symbol: symbol,
+                        price: price,
+                        change24h: change,
+                        volume: Math.random() * 1000000 + 100000,
+                        timestamp: now,
+                        rsi: Math.random() * 100,
+                        macd: (Math.random() - 0.5) * 10
+                    };
+                }
+            });
+            
+            updateMarketDisplay();
+        }
+        
+        // 更新市场数据显示
+        function escapeHtml(text){
+            if (text == null) return '';
+            return String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+        }
+        
+        function updateMarketDisplay() {
+            const container = document.getElementById('market-data');
+            
+            if (Object.keys(marketData).length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📈</div>
+                        <div>等待市场数据...</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = Object.values(marketData).map(data => `
+                <div class="market-item">
+                    <div class="market-symbol">${escapeHtml(data.symbol)}</div>
+                    <div class="market-price">$${data.price.toFixed(2)}</div>
+                    <div class="market-change ${data.change24h >= 0 ? 'positive' : 'negative'}">
+                        ${data.change24h >= 0 ? '+' : ''}${(data.change24h * 100).toFixed(2)}%
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // 生成交易信号
+        function generateTradingSignals() {
+            if (Math.random() > 0.3) return; // 70% 概率不生成信号
+            
+            const symbols = Object.keys(marketData);
+            if (symbols.length === 0) return;
+            
+            const symbol = symbols[Math.floor(Math.random() * symbols.length)];
+            const data = marketData[symbol];
+            const strategies = ['黄金交叉策略', 'RSI均值回归', '布林带反弹', 'MACD背离策略', 'AI智能策略'];
+            const strategy = strategies[Math.floor(Math.random() * strategies.length)];
+            
+            const signalType = Math.random() > 0.5 ? 'buy' : 'sell';
+            const strength = Math.random();
+            const price = data.price * (1 + (Math.random() - 0.5) * 0.01);
+            
+            const signal = {
+                id: Date.now().toString(),
+                type: signalType,
+                symbol: symbol,
+                price: price,
+                strategy: strategy,
+                strength: strength,
+                reason: `基于${strategy}的${signalType === 'buy' ? '买入' : '卖出'}信号`,
+                timestamp: Date.now(),
+                mode: 'simulation'
+            };
+            
+            signals.unshift(signal); // 添加到开头
+            
+            // 限制信号数量
+            if (signals.length > 100) {
+                signals = signals.slice(0, 100);
+            }
+            
+            updateTradingSignalsDisplay();
+            updateStatistics();
+            
+            // 发送到其他页面
+            sendSignalToOtherPages(signal);
+            
+            // 显示通知
+            showNotification(
+                `${signalType === 'buy' ? '📈' : '📉'} ${signalType.toUpperCase()}信号: ${symbol} @ $${price.toFixed(2)}`,
+                signalType === 'buy' ? 'success' : 'error'
+            );
+        }
+        
+        // 生成执行交易
+        function generateExecutedTrades() {
+            if (signals.length === 0 || Math.random() > 0.4) return; // 60% 概率不执行交易
+            
+            // 从最近的信号中选择执行
+            const recentSignals = signals.slice(0, 5);
+            const signal = recentSignals[Math.floor(Math.random() * recentSignals.length)];
+            
+            const trade = {
+                id: Date.now().toString(),
+                type: signal.type,
+                symbol: signal.symbol,
+                price: signal.price,
+                quantity: Math.random() * 10 + 0.1, // 0.1-10个币
+                fees: signal.price * 0.001, // 0.1% 手续费
+                timestamp: Date.now(),
+                status: 'filled',
+                profit: (Math.random() - 0.5) * signal.price * 0.1, // ±5% 盈亏
+                mode: 'simulation'
+            };
+            
+            trades.unshift(trade);
+            
+            // 限制交易数量
+            if (trades.length > 50) {
+                trades = trades.slice(0, 50);
+            }
+            
+            updateExecutedTradesDisplay();
+            updateStatistics();
+            
+            // 显示通知
+            showNotification(
+                `💰 交易执行: ${trade.symbol} ${trade.type.toUpperCase()} $${trade.price.toFixed(2)}`,
+                'info'
+            );
+        }
+        
+        // 更新交易信号显示
+        function updateTradingSignalsDisplay() {
+            const container = document.getElementById('trading-signals');
+            const filteredSignals = filterSignalData(signals);
+            
+            // 更新信号计数徽章
+            const signalCountBadge = document.getElementById('signal-count-badge');
+            if (signalCountBadge) {
+                signalCountBadge.textContent = filteredSignals.length;
+                signalCountBadge.parentElement.style.background = filteredSignals.length > 0 ? 
+                    'rgba(16, 185, 129, 0.1)' : 'rgba(59, 130, 246, 0.1)';
+                signalCountBadge.parentElement.style.color = filteredSignals.length > 0 ? 
+                    '#059669' : '#3b82f6';
+            }
+            
+            if (filteredSignals.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon" style="font-size: 48px;">📡</div>
+                        <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">等待交易信号...</div>
+                        <div style="font-size: 14px; opacity: 0.7;">点击"开始监控"接收实时信号</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = filteredSignals.map(signal => `
+                <div class="signal-item ${signal.type} animate-slide-in">
+                    <div class="signal-info">
+                        <div class="signal-symbol" style="font-size: 16px; font-weight: 700;">${escapeHtml(signal.symbol)}</div>
+                        <div class="signal-details" style="font-size: 13px; font-weight: 500;">
+                            <span style="background: linear-gradient(45deg, #3b82f6, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">${escapeHtml(signal.strategy)}</span> 
+                            | 强度: <span style="font-weight: 700; color: ${signal.strength > 0.7 ? '#10b981' : signal.strength > 0.4 ? '#f59e0b' : '#ef4444'}">${(signal.strength * 100).toFixed(0)}%</span>
+                        </div>
+                        <div style="font-size: 11px; color: #6b7280; margin-top: 4px;">
+                            ${escapeHtml(signal.reason || '基于技术指标')}
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div class="signal-price" style="font-size: 16px; font-weight: 800;">$${signal.price.toFixed(2)}</div>
+                        <div class="signal-time" style="font-size: 12px; font-weight: 500;">${new Date(signal.timestamp).toLocaleTimeString()}</div>
+                        <div style="font-size: 10px; color: #9ca3af; margin-top: 2px;">
+                            ${signal.mode === 'simulation' ? '📊 模拟' : '🔥 实盘'}
+                        </div>
+                        <div style="margin-top:8px;">
+                          <button class="btn btn-success btn-small" onclick="executeSignal('${signal.id}')">执行交易</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            updateFilterOptions();
+        }
+
+        async function executeSignal(id){
+            try {
+                const res = await window.apiService.executeTrade(id, { account_balance: 10000, risk_per_trade: 0.01, commission: 0.001 });
+                showNotification(`✅ 交易已执行: ${res.symbol} ${res.side.toUpperCase()} 数量 ${Number(res.quantity||0).toFixed(4)}`, 'success');
+            } catch (e) {
+                showNotification(`❌ 交易执行失败: ${String(e && e.message || e)}`, 'error');
+            }
+        }
+        
+        // 更新执行交易显示
+        function updateExecutedTradesDisplay() {
+            const container = document.getElementById('executed-trades');
+            
+            // 更新交易计数徽章
+            const tradeCountBadge = document.getElementById('trade-count-badge');
+            if (tradeCountBadge) {
+                tradeCountBadge.textContent = trades.length;
+                tradeCountBadge.parentElement.style.background = trades.length > 0 ? 
+                    'rgba(245, 158, 11, 0.1)' : 'rgba(107, 114, 128, 0.1)';
+                tradeCountBadge.parentElement.style.color = trades.length > 0 ? 
+                    '#d97706' : '#6b7280';
+            }
+            
+            if (trades.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon" style="font-size: 48px;">💼</div>
+                        <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">等待交易执行...</div>
+                        <div style="font-size: 14px; opacity: 0.7;">信号触发后将自动执行</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = trades.slice(0, 20).map(trade => `
+                <div class="signal-item ${trade.type} animate-slide-in">
+                    <div class="signal-info">
+                        <div class="signal-symbol" style="font-size: 16px; font-weight: 700;">${trade.symbol}</div>
+                        <div class="signal-details" style="font-size: 13px; font-weight: 500;">
+                            数量: <span style="font-weight: 700;">${(trade.quantity || 0).toFixed(4)}</span> 
+                            | 手续费: <span style="color: #6b7280;">$${(trade.fees || 0).toFixed(2)}</span>
+                        </div>
+                        <div style="font-size: 11px; color: #6b7280; margin-top: 4px;">
+                            状态: <span style="font-weight: 600; color: ${trade.status === 'filled' ? '#10b981' : '#f59e0b'}">
+                                ${trade.status === 'filled' ? '✅ 已成交' : '⏳ 待成交'}
+                            </span>
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div class="signal-price" style="font-size: 16px; font-weight: 800;">$${(trade.price || 0).toFixed(2)}</div>
+                        <div class="signal-time" style="color: ${(trade.profit || 0) >= 0 ? '#10b981' : '#ef4444'}; font-weight: 700; font-size: 14px;">
+                            ${(trade.profit || 0) >= 0 ? '📈 +' : '📉 '}$${(trade.profit || 0).toFixed(2)}
+                        </div>
+                        <div style="font-size: 10px; color: #9ca3af; margin-top: 2px;">
+                            ${new Date(trade.timestamp).toLocaleTimeString()}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // 更新统计数据
+        function updateStatistics() {
+            const totalSignals = signals.length;
+            const buySignals = signals.filter(s => s.type === 'buy').length;
+            const sellSignals = signals.filter(s => s.type === 'sell').length;
+            const totalTrades = trades.length;
+            
+            // 计算胜率
+            const winningTrades = trades.filter(t => t.profit > 0).length;
+            const winRate = totalTrades > 0 ? (winningTrades / totalTrades * 100) : 0;
+            
+            // 计算盈亏比
+            const totalProfit = trades.filter(t => t.profit > 0).reduce((sum, t) => sum + t.profit, 0);
+            const totalLoss = Math.abs(trades.filter(t => t.profit < 0).reduce((sum, t) => sum + t.profit, 0));
+            const profitFactor = totalLoss > 0 ? (totalProfit / totalLoss) : (totalProfit > 0 ? 999 : 0);
+            
+            document.getElementById('total-signals').textContent = totalSignals;
+            document.getElementById('buy-signals').textContent = buySignals;
+            document.getElementById('sell-signals').textContent = sellSignals;
+            document.getElementById('total-trades').textContent = totalTrades;
+            document.getElementById('win-rate').textContent = winRate.toFixed(1) + '%';
+            document.getElementById('profit-factor').textContent = profitFactor.toFixed(2);
+        }
+        
+        // 过滤信号数据
+        function filterSignalData(data) {
+            const typeFilter = document.getElementById('signal-type-filter').value;
+            const symbolFilter = document.getElementById('symbol-filter').value;
+            const strategyFilter = document.getElementById('strategy-filter').value;
+            
+            return data.filter(signal => {
+                if (typeFilter !== 'all' && signal.type !== typeFilter) return false;
+                if (symbolFilter !== 'all' && signal.symbol !== symbolFilter) return false;
+                if (strategyFilter !== 'all' && signal.strategy !== strategyFilter) return false;
+                return true;
+            });
+        }
+        
+        // 更新过滤器选项
+        function updateFilterOptions() {
+            const symbols = [...new Set(signals.map(s => s.symbol))];
+            const strategies = [...new Set(signals.map(s => s.strategy))];
+            
+            const symbolSelect = document.getElementById('symbol-filter');
+            const strategySelect = document.getElementById('strategy-filter');
+            
+            // 更新交易品种选项
+            const currentSymbolValue = symbolSelect.value;
+            symbolSelect.innerHTML = '<option value="all">全部</option>' + 
+                symbols.map(symbol => `<option value="${symbol}">${symbol}</option>`).join('');
+            symbolSelect.value = currentSymbolValue;
+            
+            // 更新策略选项
+            const currentStrategyValue = strategySelect.value;
+            strategySelect.innerHTML = '<option value="all">全部</option>' + 
+                strategies.map(strategy => `<option value="${strategy}">${strategy}</option>`).join('');
+            strategySelect.value = currentStrategyValue;
+        }
+        
+        // 过滤信号（供HTML调用）
+        function filterSignals() {
+            updateTradingSignalsDisplay();
+        }
+        
+        // 加载现有信号
+        function loadExistingSignals() {
+            try {
+                const storedSignals = localStorage.getItem('tradingSignals');
+                if (storedSignals) {
+                    const allSignals = JSON.parse(storedSignals);
+                    
+                    // 分离不同类型的信号
+                    signals = allSignals
+                        .filter(s => s.type === 'TRADING_SIGNAL')
+                        .map(s => s.data)
+                        .filter(Boolean);
+                    
+                    trades = allSignals
+                        .filter(s => s.type === 'TRADE_EXECUTED')
+                        .map(s => s.data)
+                        .filter(Boolean);
+                    
+                    // 更新显示
+                    updateTradingSignalsDisplay();
+                    updateExecutedTradesDisplay();
+                    updateStatistics();
+                } else {
+                    // 如果没有存储的信号，创建示例数据
+                    createSampleSignals();
+                }
+            } catch (error) {
+                console.error('加载现有信号失败:', error);
+                // 如果解析失败，创建示例数据
+                createSampleSignals();
+            }
+        }
+        
+        // 创建示例信号数据
+        function createSampleSignals() {
+            const now = Date.now();
+            
+            // 创建示例交易信号
+            const sampleSignals = [
+                {
+                    id: 'sample_1',
+                    symbol: 'BTC/USDT',
+                    signal: 'BUY',
+                    price: 43250.50,
+                    confidence: 78,
+                    timestamp: new Date(now - 30 * 60 * 1000),
+                    timeframe: '1H',
+                    strategy: 'MA交叉策略',
+                    indicators: {
+                        rsi: 45.2,
+                        macd: 'bullish',
+                        volume: 'above_average'
+                    },
+                    risk: 'medium'
+                },
+                {
+                    id: 'sample_2',
+                    symbol: 'ETH/USDT',
+                    signal: 'SELL',
+                    price: 2280.30,
+                    confidence: 65,
+                    timestamp: new Date(now - 45 * 60 * 1000),
+                    timeframe: '4H',
+                    strategy: 'RSI均值回归',
+                    indicators: {
+                        rsi: 72.8,
+                        macd: 'bearish',
+                        volume: 'normal'
+                    },
+                    risk: 'low'
+                },
+                {
+                    id: 'sample_3',
+                    symbol: 'SOL/USDT',
+                    signal: 'BUY',
+                    price: 98.75,
+                    confidence: 82,
+                    timestamp: new Date(now - 60 * 60 * 1000),
+                    timeframe: '1D',
+                    strategy: '布林带突破',
+                    indicators: {
+                        rsi: 38.5,
+                        macd: 'bullish',
+                        volume: 'high'
+                    },
+                    risk: 'high'
+                }
+            ];
+            
+            // 创建示例交易记录
+            const sampleTrades = [
+                {
+                    id: 'trade_1',
+                    symbol: 'BTC/USDT',
+                    type: 'BUY',
+                    entryPrice: 42800.00,
+                    exitPrice: 43500.00,
+                    quantity: 0.1,
+                    profit: 70.00,
+                    profitPercent: 1.64,
+                    entryTime: new Date(now - 24 * 60 * 60 * 1000),
+                    exitTime: new Date(now - 18 * 60 * 60 * 1000),
+                    duration: '6h',
+                    status: 'closed'
+                },
+                {
+                    id: 'trade_2',
+                    symbol: 'ETH/USDT',
+                    type: 'SELL',
+                    entryPrice: 2350.00,
+                    exitPrice: 2280.00,
+                    quantity: 0.5,
+                    profit: 35.00,
+                    profitPercent: 2.98,
+                    entryTime: new Date(now - 36 * 60 * 60 * 1000),
+                    exitTime: new Date(now - 30 * 60 * 60 * 1000),
+                    duration: '6h',
+                    status: 'closed'
+                }
+            ];
+            
+            // 设置数据
+            signals = sampleSignals;
+            trades = sampleTrades;
+            
+            // 保存到本地存储
+            const messages = [
+                ...sampleSignals.map(signal => ({
+                    type: 'TRADING_SIGNAL',
+                    data: signal,
+                    timestamp: signal.timestamp
+                })),
+                ...sampleTrades.map(trade => ({
+                    type: 'TRADE_EXECUTED',
+                    data: trade,
+                    timestamp: trade.exitTime
+                }))
+            ];
+            
+            localStorage.setItem('tradingSignals', JSON.stringify(messages));
+            
+            // 更新显示
+            updateTradingSignalsDisplay();
+            updateExecutedTradesDisplay();
+            updateStatistics();
+            
+            console.log('创建示例信号数据完成');
+        }
+        
+        // 发送信号到其他页面
+        function sendSignalToOtherPages(signal) {
+            // 使用localStorage进行跨页面通信
+            const message = {
+                type: 'TRADING_SIGNAL',
+                data: signal,
+                timestamp: Date.now()
+            };
+            
+            const existingMessages = JSON.parse(localStorage.getItem('tradingSignals') || '[]');
+            existingMessages.unshift(message);
+            
+            // 保持最近100条消息
+            if (existingMessages.length > 100) {
+                existingMessages.splice(100);
+            }
+            
+            localStorage.setItem('tradingSignals', JSON.stringify(existingMessages));
+            
+            // 发送事件
+            window.dispatchEvent(new CustomEvent('newTradingSignal', { detail: message }));
+        }
+        
+        // 处理新信号
+        function handleNewSignal(message) {
+            if (message.type === 'TRADING_SIGNAL') {
+                const signal = message.data;
+                if (signal && !signals.find(s => s.id === signal.id)) {
+                    signals.unshift(signal);
+                    if (signals.length > 100) {
+                        signals = signals.slice(0, 100);
+                    }
+                    updateTradingSignalsDisplay();
+                    updateStatistics();
+                }
+            } else if (message.type === 'TRADE_EXECUTED') {
+                const trade = message.data;
+                if (trade && !trades.find(t => t.id === trade.id)) {
+                    trades.unshift(trade);
+                    if (trades.length > 50) {
+                        trades = trades.slice(0, 50);
+                    }
+                    updateExecutedTradesDisplay();
+                    updateStatistics();
+                }
+            }
+        }
+        
+        // 清空所有信号
+        function clearAllSignals() {
+            if (confirm('确定要清空所有信号和交易记录吗？')) {
+                signals = [];
+                trades = [];
+                marketData = {};
+                performanceData = [];
+                
+                localStorage.removeItem('tradingSignals');
+                
+                updateTradingSignalsDisplay();
+                updateExecutedTradesDisplay();
+                updateMarketDisplay();
+                updateStatistics();
+                updateChart();
+                
+                showNotification('🗑️ 所有数据已清空', 'info');
+            }
+        }
+        
+        // 导出信号数据
+        function exportSignals() {
+            const exportData = {
+                exportTime: new Date().toISOString(),
+                signals: signals,
+                trades: trades,
+                marketData: marketData,
+                statistics: {
+                    totalSignals: signals.length,
+                    buySignals: signals.filter(s => s.type === 'buy').length,
+                    sellSignals: signals.filter(s => s.type === 'sell').length,
+                    totalTrades: trades.length,
+                    winRate: trades.length > 0 ? (trades.filter(t => t.profit > 0).length / trades.length * 100) : 0
+                }
+            };
+            
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = `交易信号数据_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            
+            showNotification('📥 信号数据已导出', 'success');
+        }
+        
+        // 切换自动刷新
+        function toggleAutoRefresh() {
+            autoRefresh = !autoRefresh;
+            
+            if (autoRefresh) {
+                startAutoRefresh();
+                showNotification('🔄 自动刷新已开启', 'success');
+            } else {
+                stopAutoRefresh();
+                showNotification('🔄 自动刷新已关闭', 'info');
+            }
+        }
+        
+        // 开始自动刷新
+        function startAutoRefresh() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+            }
+            
+            refreshInterval = setInterval(() => {
+                if (isMonitoring) {
+                    simulateRealTimeSignals();
+                }
+            }, 3000); // 每3秒刷新一次
+        }
+        
+        // 停止自动刷新
+        function stopAutoRefresh() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+            }
+        }
+        
+        // 更新绩效数据
+        function updatePerformanceData() {
+            const now = Date.now();
+            const totalProfit = trades.reduce((sum, trade) => sum + trade.profit, 0);
+            const totalTrades = trades.length;
+            
+            performanceData.push({
+                time: now,
+                profit: totalProfit,
+                trades: totalTrades,
+                winRate: totalTrades > 0 ? (trades.filter(t => t.profit > 0).length / totalTrades) : 0
+            });
+            
+            // 保持最近50个数据点
+            if (performanceData.length > 50) {
+                performanceData = performanceData.slice(-50);
+            }
+            
+            updateChart();
+        }
+        
+        // 初始化图表
+        function initializeChart() {
+            const canvas = document.getElementById('performance-chart');
+            const ctx = canvas.getContext('2d');
+            
+            // 设置画布大小
+            canvas.width = canvas.offsetWidth;
+            canvas.height = 300;
+            
+            // 绘制初始图表
+            updateChart();
+        }
+        
+        // 更新图表
+        function updateChart() {
+            const canvas = document.getElementById('performance-chart');
+            const ctx = canvas.getContext('2d');
+            
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (performanceData.length === 0) {
+                // 显示空状态
+                ctx.fillStyle = '#6b7280';
+                ctx.font = '16px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('等待绩效数据...', canvas.width / 2, canvas.height / 2);
+                return;
+            }
+            
+            // 计算数据范围
+            const profits = performanceData.map(d => d.profit);
+            const minProfit = Math.min(...profits);
+            const maxProfit = Math.max(...profits);
+            const profitRange = maxProfit - minProfit;
+            
+            // 设置图表参数
+            const padding = 40;
+            const chartWidth = canvas.width - padding * 2;
+            const chartHeight = canvas.height - padding * 2;
+            
+            // 绘制坐标轴
+            ctx.strokeStyle = '#e5e7eb';
+            ctx.lineWidth = 1;
+            
+            // Y轴
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, canvas.height - padding);
+            ctx.stroke();
+            
+            // X轴
+            ctx.beginPath();
+            ctx.moveTo(padding, canvas.height - padding);
+            ctx.lineTo(canvas.width - padding, canvas.height - padding);
+            ctx.stroke();
+            
+            // 绘制零线
+            if (minProfit < 0 && maxProfit > 0) {
+                const zeroY = canvas.height - padding - ((0 - minProfit) / profitRange) * chartHeight;
+                ctx.strokeStyle = '#6b7280';
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(padding, zeroY);
+                ctx.lineTo(canvas.width - padding, zeroY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            
+            // 绘制利润曲线
+            if (performanceData.length > 1) {
+                ctx.strokeStyle = '#3b82f6';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                
+                performanceData.forEach((data, index) => {
+                    const x = padding + (index / (performanceData.length - 1)) * chartWidth;
+                    const y = canvas.height - padding - ((data.profit - minProfit) / profitRange) * chartHeight;
+                    
+                    if (index === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                });
+                
+                ctx.stroke();
+            }
+            
+            // 绘制最新数据点
+            if (performanceData.length > 0) {
+                const latest = performanceData[performanceData.length - 1];
+                const x = padding + chartWidth;
+                const y = canvas.height - padding - ((latest.profit - minProfit) / profitRange) * chartHeight;
+                
+                ctx.fillStyle = latest.profit >= 0 ? '#10b981' : '#ef4444';
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, 2 * Math.PI);
+                ctx.fill();
+            }
+            
+            // 添加标签
+            ctx.fillStyle = '#6b7280';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'right';
+            ctx.fillText(`$${maxProfit.toFixed(2)}`, padding - 10, padding + 10);
+            ctx.fillText(`$${minProfit.toFixed(2)}`, padding - 10, canvas.height - padding - 5);
+            
+            ctx.textAlign = 'center';
+            ctx.fillText('累计盈亏', canvas.width / 2, 20);
+        }
+        
+        // 显示通知
+        function showNotification(message, type = 'info') {
+            // 移除现有通知
+            const existingNotifications = document.querySelectorAll('.notification');
+            existingNotifications.forEach(n => n.remove());
+            
+            // 创建新通知
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            
+            // 添加图标和样式
+            const iconMap = {
+                'success': '✅',
+                'error': '❌',
+                'warning': '⚠️',
+                'info': 'ℹ️'
+            };
+            
+            notification.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <span style="font-size: 20px;">${iconMap[type] || 'ℹ️'}</span>
+                    <div>
+                        <div style="font-weight: 700; margin-bottom: 2px;">${type === 'success' ? '成功' : type === 'error' ? '错误' : type === 'warning' ? '警告' : '信息'}</div>
+                        <div style="opacity: 0.9;">${message}</div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // 显示通知
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 100);
+            
+            // 4秒后移除
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 4000);
+        }
+        
+        // 页面卸载时清理
+        window.addEventListener('beforeunload', function() {
+            stopAutoRefresh();
+            stopBackendRefresh();
+            if (isMonitoring) {
+                stopSignalMonitoring();
+            }
+        });
+    </script>
+  </body>
+</html>

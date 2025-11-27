@@ -1,0 +1,16 @@
+.skeleton-container{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9999;background:var(--primary-bg);display:flex;align-items:center;justify-content:center;}
+.skeleton{width:92%;max-width:1200px;display:grid;grid-template-columns:300px 1fr;gap:16px}
+.sk-card{background:var(--secondary-bg);border-radius:8px;overflow:hidden}
+.sk-header{height:36px;background:var(--tertiary-bg)}
+.sk-line{height:14px;margin:10px;background:linear-gradient(90deg,rgba(255,255,255,0.06),rgba(255,255,255,0.12),rgba(255,255,255,0.06));animation:skeleton-pulse 1.5s ease-in-out infinite}
+.sk-block{height:120px;margin:10px;background:linear-gradient(90deg,rgba(255,255,255,0.06),rgba(255,255,255,0.12),rgba(255,255,255,0.06));animation:skeleton-pulse 1.5s ease-in-out infinite}
+@keyframes skeleton-pulse{0%{filter:brightness(0.9)}50%{filter:brightness(1)}100%{filter:brightness(0.9)}}
+.loading-screen{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.4);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;z-index:9998}
+.spinner{width:40px;height:40px;border:3px solid var(--border-color);border-top-color:var(--text-accent);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.error-screen{position:fixed;left:0;top:0;right:0;bottom:0;background:var(--primary-bg);display:flex;align-items:center;justify-content:center;z-index:9999}
+.error-box{background:var(--secondary-bg);border:1px solid var(--border-color);border-radius:8px;padding:16px;max-width:560px}
+.error-actions{display:flex;gap:12px;margin-top:12px}
+.progress-bar{height:3px;background:var(--border-color);overflow:hidden}
+.progress-bar::after{content:"";display:block;width:40%;height:100%;background:var(--text-accent);animation:bar 1.8s ease-in-out infinite}
+@keyframes bar{0%{transform:translateX(-100%)}50%{transform:translateX(120%)}100%{transform:translateX(200%)}}

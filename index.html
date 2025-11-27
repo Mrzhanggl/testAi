@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>加密洞察 - 智能交易分析平台</title>
+    <style>
+        :root {
+            --primary: #2962ff;
+            --primary-dark: #0039cb;
+            --secondary: #00c853;
+            --danger: #ff1744;
+            --warning: #ffab00;
+            --dark: #121212;
+            --dark-light: #1e1e1e;
+            --text: #e0e0e0;
+            --text-secondary: #9e9e9e;
+            --border: #333333;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--dark); color: var(--text); line-height: 1.6; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 0 20px; }
+        header { background-color: var(--dark-light); padding: 15px 0; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+        .navbar { display: flex; justify-content: space-between; align-items: center; }
+        .logo { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+        .logo-icon { width: 32px; height: 32px; background-color: var(--primary); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+        .nav-links { display: flex; gap: 25px; }
+        .nav-links a { color: var(--text-secondary); text-decoration: none; font-weight: 500; transition: color 0.3s; }
+        .nav-links a:hover, .nav-links a.active { color: var(--primary); }
+        .user-actions { display: flex; gap: 15px; align-items: center; }
+        .btn { padding: 8px 16px; border-radius: 6px; font-weight: 500; cursor: pointer; border: none; transition: all 0.3s; }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-dark); }
+        .btn-outline { background-color: transparent; color: var(--text); border: 1px solid var(--border); }
+        .btn-outline:hover { background-color: rgba(255, 255, 255, 0.05); }
+        .header-control { display:flex; align-items:center; gap:6px; }
+        .header-label { font-size:12px; color: var(--text-secondary); opacity:.8; }
+        .header-select { appearance:none; background-color:transparent; border:1px solid var(--border); color: var(--text-secondary); padding:6px 10px; border-radius:6px; font-size:12px; line-height:1; outline:none; transition: border-color .2s, color .2s; }
+        .header-select:hover { border-color:#4b5563; color: var(--text); }
+        .header-select:focus { border-color: var(--primary); color: var(--text); }
+        .badge-small { display:inline-block; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#374151; color:#e5e7eb; font-size:10px; line-height:16px; text-align:center; margin-left:6px; }
+        .toast { position:fixed; top:16px; right:16px; background:#1f2937; color:#e5e7eb; border:1px solid #374151; border-radius:8px; padding:10px 12px; font-size:12px; z-index:1000; box-shadow:0 4px 12px rgba(0,0,0,.3) }
+        .main-content { display: grid; grid-template-columns: 1fr 350px; gap: 20px; margin: 20px 0; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .card { background-color: var(--dark-light); border-radius: 12px; padding: 20px; border: 1px solid var(--border); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .card-title { font-size: 1.1rem; font-weight: 600; }
+        .card-actions { display: flex; gap: 10px; }
+        .icon-btn { width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; background-color: transparent; border: none; color: var(--text-secondary); cursor: pointer; transition: all 0.3s; }
+        .icon-btn:hover { background-color: rgba(255, 255, 255, 0.1); color: var(--text); }
+        .strategy-comparison { grid-column: 1 / 3; }
+        .chart-container { height: 300px; margin-top: 10px; }
+        .strategy-list { display: flex; flex-direction: column; gap: 12px; }
+        .strategy-item { display: flex; justify-content: space-between; padding: 12px; background-color: rgba(255, 255, 255, 0.05); border-radius: 8px; transition: all 0.3s; }
+        .strategy-item:hover { background-color: rgba(255, 255, 255, 0.08); }
+        .strategy-name { font-weight: 500; }
+        .strategy-performance { display: flex; gap: 15px; }
+        .performance-positive { color: var(--secondary); }
+        .performance-negative { color: var(--danger); }
+        .signal-list { display: flex; flex-direction: column; gap: 12px; }
+        .signal-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.03); }
+        .signal-indicator { width: 8px; height: 8px; border-radius: 50%; }
+        .signal-buy { background-color: var(--secondary); }
+        .signal-sell { background-color: var(--danger); }
+        .signal-neutral { background-color: var(--warning); }
+        .signal-content { flex: 1; }
+        .signal-title { font-weight: 500; font-size: 0.9rem; }
+        .signal-desc { font-size: 0.8rem; color: var(--text-secondary); }
+        .tweet-list { display: flex; flex-direction: column; gap: 15px; }
+        .tweet-item { padding: 15px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.03); }
+        .tweet-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .tweet-avatar { width: 36px; height: 36px; border-radius: 50%; background-color: var(--primary); }
+        .tweet-user { flex: 1; }
+        .tweet-name { font-weight: 500; font-size: 0.9rem; }
+        .tweet-handle { font-size: 0.8rem; color: var(--text-secondary); }
+        .tweet-metrics { display: flex; gap: 15px; margin-top: 10px; font-size: 0.8rem; color: var(--text-secondary); }
+        .metric { display: flex; align-items: center; gap: 5px; }
+        .ai-chat { grid-column: 1 / 3; }
+        .chat-container { height: 300px; background-color: rgba(0, 0, 0, 0.2); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+        .message { max-width: 80%; padding: 12px; border-radius: 12px; font-size: 0.9rem; }
+        .user-message { align-self: flex-end; background-color: var(--primary); border-bottom-right-radius: 4px; }
+        .ai-message { align-self: flex-start; background-color: rgba(255, 255, 255, 0.1); border-bottom-left-radius: 4px; }
+        .chat-input { display: flex; gap: 10px; margin-top: 15px; }
+        .chat-input input { flex: 1; padding: 12px; border-radius: 8px; background-color: rgba(0, 0, 0, 0.2); border: 1px solid var(--border); color: var(--text); }
+        .coin-list { display: flex; flex-direction: column; gap: 12px; }
+        .coin-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.03); transition: all 0.3s; }
+        .coin-item:hover { background-color: rgba(255, 255, 255, 0.08); }
+        .coin-icon { width: 36px; height: 36px; border-radius: 50%; background-color: var(--warning); display: flex; align-items: center; justify-content: center; font-weight: 600; }
+        .coin-info { flex: 1; }
+        .coin-name { font-weight: 500; font-size: 0.9rem; }
+        .coin-symbol { font-size: 0.8rem; color: var(--text-secondary); }
+        .coin-price { font-weight: 600; }
+        .coin-change { font-size: 0.8rem; }
+        .change-positive { color: var(--secondary); }
+        .change-negative { color: var(--danger); }
+        .sidebar { display: flex; flex-direction: column; gap: 20px; }
+        @media (max-width: 1024px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .strategy-comparison, .ai-chat { grid-column: 1; }
+            .main-content { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="navbar">
+                <div class="logo">
+                    <div class="logo-icon">C</div>
+                    <span>加密洞察</span>
+                </div>
+                <div class="nav-links">
+                    <a href="#" class="active">仪表板</a>
+                    <a href="market.html">交易</a>
+                    <a href="signals.html">信号监控</a>
+                    <a href="strategies.html">策略</a>
+                    <a href="assets.html">资产管理</a>
+                    <a href="backtest.html">策略回测</a>
+                    <a href="/admin" id="admin-link" style="color:#fbbf24;">管理后台</a>
+                    <a href="#" id="favorites-link">自选<span id="favorites-count" class="badge-small">0</span></a>
+                </div>
+                <div class="user-actions">
+                    <button class="btn btn-outline">通知</button>
+                    <button class="btn btn-primary">连接钱包</button>
+                    <div class="header-control" style="margin-left:12px;">
+                      <span class="header-label">数据源</span>
+                      <select id="data-mode-select" class="header-select">
+                        <option value="mock" selected>模拟</option>
+                        <option value="live">实时</option>
+                      </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+    <div class="container">
+        <div class="main-content">
+            <div class="dashboard-grid">
+                <div class="card strategy-comparison">
+                    <div class="card-header">
+                        <h2 class="card-title">多策略收益对比</h2>
+                        <div class="card-actions">
+                            <select id="strategy-compare-select" multiple size="4" title="选择对比策略"></select>
+                            <select id="strategy-range-select" title="时间范围">
+                                <option value="7d">7天</option>
+                                <option value="30d" selected>30天</option>
+                                <option value="90d">90天</option>
+                                <option value="1y">1年</option>
+                            </select>
+                            <select id="strategy-metric-select" title="指标">
+                                <option value="profit_bars" selected>总利润柱状</option>
+                                <option value="return_bars">收益率柱状</option>
+                                <option value="profit_line">绝对收益折线</option>
+                            </select>
+                            <select id="compare-mode-select" title="选择模式">
+                                <option value="multi" selected>多选</option>
+                                <option value="single">单选</option>
+                            </select>
+                            <button class="icon-btn" id="strategy-compare-refresh">↻</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="strategyChart">
+                        <div id="strategy-bars" style="display:flex; align-items:flex-end; justify-content:space-around; height:100%; padding:20px 0;"></div>
+                        <canvas id="strategy-line-canvas" style="width:100%;height:100%;display:none"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">热门交易策略</h2>
+                        <div class="card-actions" style="display:flex;align-items:center;gap:8px">
+                          <button class="icon-btn">+</button>
+                          <button class="icon-btn" id="popular-strategy-push">⇧</button>
+                        </div>
+                    </div>
+                    <div class="strategy-list">
+                        <div class="strategy-item">
+                            <div class="strategy-name">AI动量策略</div>
+                            <div class="strategy-performance">
+                                <span class="performance-positive">+12.5%</span>
+                                <span>高风险</span>
+                            </div>
+                        </div>
+                        <div class="strategy-item">
+                            <div class="strategy-name">跨交易所套利</div>
+                            <div class="strategy-performance">
+                                <span class="performance-positive">+8.2%</span>
+                                <span>中风险</span>
+                            </div>
+                        </div>
+                        <div class="strategy-item">
+                            <div class="strategy-name">DeFi收益耕作</div>
+                            <div class="strategy-performance">
+                                <span class="performance-positive">+15.7%</span>
+                                <span>高风险</span>
+                            </div>
+                        </div>
+                        <div class="strategy-item">
+                            <div class="strategy-name">稳定币对冲</div>
+                            <div class="strategy-performance">
+                                <span class="performance-positive">+3.2%</span>
+                                <span>低风险</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">实时交易信号</h2>
+                        <button class="icon-btn" id="home-signal-broadcast">↻</button>
+                    </div>
+                    <div class="signal-list">
+                        <div class="signal-item">
+                            <div class="signal-indicator signal-buy"></div>
+                            <div class="signal-content">
+                                <div class="signal-title">BTC 买入信号</div>
+                                <div class="signal-desc">RSI超卖，鲸鱼地址增持</div>
+                            </div>
+                            <div class="signal-time">2分钟前</div>
+                        </div>
+                        <div class="signal-item">
+                            <div class="signal-indicator signal-sell"></div>
+                            <div class="signal-content">
+                                <div class="signal-title">ETH 卖出信号</div>
+                                <div class="signal-desc">阻力位遇阻，资金流出</div>
+                            </div>
+                            <div class="signal-time">15分钟前</div>
+                        </div>
+                        <div class="signal-item">
+                            <div class="signal-indicator signal-buy"></div>
+                            <div class="signal-content">
+                                <div class="signal-title">SOL 买入信号</div>
+                                <div class="signal-desc">突破关键阻力，交易量放大</div>
+                            </div>
+                            <div class="signal-time">1小时前</div>
+                        </div>
+                        <div class="signal-item">
+                            <div class="signal-indicator signal-neutral"></div>
+                            <div class="signal-content">
+                                <div class="signal-title">ADA 观望信号</div>
+                                <div class="signal-desc">横盘整理，等待方向</div>
+                            </div>
+                            <div class="signal-time">3小时前</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">推特影响力推文</h2>
+                        <button class="icon-btn">↻</button>
+                    </div>
+                    <div class="tweet-list">
+                        <div class="tweet-item">
+                            <div class="tweet-header">
+                                <div class="tweet-avatar"></div>
+                                <div class="tweet-user">
+                                    <div class="tweet-name">Elon Musk</div>
+                                    <div class="tweet-handle">@elonmusk · 2小时前</div>
+                                </div>
+                            </div>
+                            <div class="tweet-content">Dogecoin 即将进行重要升级，这将使交易速度提升10倍！🚀</div>
+                            <div class="tweet-metrics">
+                                <div class="metric">❤️ 15.2K</div>
+                                <div class="metric">🔄 8.7K</div>
+                                <div class="metric">💬 3.1K</div>
+                            </div>
+                        </div>
+                        <div class="tweet-item">
+                            <div class="tweet-header">
+                                <div class="tweet-avatar" style="background-color: #ffab00;"></div>
+                                <div class="tweet-user">
+                                    <div class="tweet-name">Vitalik Buterin</div>
+                                    <div class="tweet-handle">@VitalikButerin · 5小时前</div>
+                                </div>
+                            </div>
+                            <div class="tweet-content">以太坊坎昆升级后，L2交易费用已下降超过90%。下一步重点将是账户抽象和ZK-EVM的全面部署。</div>
+                            <div class="tweet-metrics">
+                                <div class="metric">❤️ 9.8K</div>
+                                <div class="metric">🔄 4.2K</div>
+                                <div class="metric">💬 1.7K</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card ai-chat">
+                    <div class="card-header">
+                        <h2 class="card-title">AI数字币分析助手</h2>
+                        <div class="card-actions"><button class="icon-btn">⋮</button></div>
+                    </div>
+                    <div class="chat-container">
+                        <div class="message ai-message">您好！我是您的加密分析助手。我可以帮您分析市场趋势、解读交易信号、推荐策略，或回答任何关于加密货币的问题。</div>
+                        <div class="message user-message">请分析一下当前比特币的市场情绪和短期走势。</div>
+                        <div class="message ai-message">根据链上数据和市场指标分析：
+                            - RSI显示BTC目前处于超卖区域，有反弹可能
+                            - 鲸鱼地址在过去24小时增持了12,000 BTC
+                            - 恐惧与贪婪指数为35（恐惧），通常这是买入机会
+                            - 关键阻力位：$42,500，支撑位：$39,200
+                            短期建议：谨慎看多，可在支撑位附近分批建仓。</div>
+                    </div>
+                    <div class="chat-input">
+                        <input type="text" placeholder="输入您的问题...">
+                        <button class="btn btn-primary">发送</button>
+                    </div>
+                </div>
+            </div>
+            <div class="sidebar">
+                    <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">每日热门币种</h2>
+                    <div class="card-actions" style="display:flex;align-items:center;gap:8px">
+                          <select id="daily-sector-select" class="header-select" title="板块">
+                            <option value="all" selected>全部</option>
+                            <option value="main">主流</option>
+                            <option value="platform">平台</option>
+                            <option value="layer2">Layer2</option>
+                            <option value="defi">DeFi</option>
+                            <option value="ai">AI</option>
+                            <option value="meme">Meme</option>
+                            <option value="exchange">交易所</option>
+                          </select>
+                          <span id="daily-screener-last" class="header-label"></span>
+                          <button class="icon-btn" id="daily-screener-refresh">↻</button>
+                          <button class="icon-btn" id="daily-screener-config">⚙</button>
+                          <button class="icon-btn" id="daily-screener-export">⇩</button>
+                          <button class="icon-btn" id="daily-screener-push">⇧</button>
+                          <select id="daily-sort-select" class="header-select" title="排序">
+                            <option value="change24" selected>24h涨幅</option>
+                            <option value="volume">成交量</option>
+                            <option value="mcap">市值</option>
+                          </select>
+                        </div>
+                    </div>
+                    <div class="coin-list">
+                        <div class="coin-item">
+                            <div class="coin-icon">B</div>
+                            <div class="coin-info"><div class="coin-name">Bitcoin</div><div class="coin-symbol">BTC</div></div>
+                            <div class="coin-price">$41,250</div>
+                            <div class="coin-change change-positive">+2.5%</div>
+                        </div>
+                        <div class="coin-item">
+                            <div class="coin-icon">E</div>
+                            <div class="coin-info"><div class="coin-name">Ethereum</div><div class="coin-symbol">ETH</div></div>
+                            <div class="coin-price">$2,450</div>
+                            <div class="coin-change change-positive">+1.8%</div>
+                        </div>
+                        <div class="coin-item">
+                            <div class="coin-icon">S</div>
+                            <div class="coin-info"><div class="coin-name">Solana</div><div class="coin-symbol">SOL</div></div>
+                            <div class="coin-price">$98.75</div>
+                            <div class="coin-change change-positive">+5.2%</div>
+                        </div>
+                        <div class="coin-item">
+                            <div class="coin-icon">D</div>
+                            <div class="coin-info"><div class="coin-name">Dogecoin</div><div class="coin-symbol">DOGE</div></div>
+                            <div class="coin-price">$0.085</div>
+                            <div class="coin-change change-positive">+12.7%</div>
+                        </div>
+                        <div class="coin-item">
+                            <div class="coin-icon">A</div>
+                            <div class="coin-info"><div class="coin-name">Avalanche</div><div class="coin-symbol">AVAX</div></div>
+                            <div class="coin-price">$35.20</div>
+                            <div class="coin-change change-negative">-1.2%</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">热点捕捉策略</h2>
+                        <button class="icon-btn">⋮</button>
+                    </div>
+                    <div class="signal-list">
+                        <div class="signal-item">
+                            <div class="signal-indicator" style="background-color: #9c27b0;"></div>
+                            <div class="signal-content"><div class="signal-title">AI板块热度上升</div><div class="signal-desc">FET、AGIX、OCEAN 24h交易量增长超200%</div></div>
+                        </div>
+                        <div class="signal-item">
+                            <div class="signal-indicator" style="background-color: #00bcd4;"></div>
+                            <div class="signal-content"><div class="signal-title">Layer2生态活跃</div><div class="signal-desc">ARB、OP、STRK出现资金流入</div></div>
+                        </div>
+                        <div class="signal-item">
+                            <div class="signal-indicator" style="background-color: #ff9800;"></div>
+                            <div class="signal-content"><div class="signal-title"> meme币热度复苏</div><div class="signal-desc">DOGE、SHIB、PEPE社交提及率上升</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+    </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const refreshButtons = document.querySelectorAll('.icon-btn');
+            refreshButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    if (this.textContent === '↻') {
+                        this.style.transform = 'rotate(180deg)';
+                        setTimeout(() => { this.style.transform = 'rotate(0deg)'; }, 500);
+                    }
+                });
+            });
+            const chatInput = document.querySelector('.chat-input input');
+            const sendButton = document.querySelector('.chat-input .btn');
+            const chatContainer = document.querySelector('.chat-container');
+            function sendMessage() {
+                const message = chatInput.value.trim();
+                if (message) {
+                    const userMessage = document.createElement('div');
+                    userMessage.className = 'message user-message';
+                    userMessage.textContent = message;
+                    chatContainer.appendChild(userMessage);
+                    chatInput.value = '';
+                    setTimeout(() => {
+                        const aiMessage = document.createElement('div');
+                        aiMessage.className = 'message ai-message';
+                        aiMessage.textContent = '这是一个模拟回复。在实际应用中，这里会显示AI对您问题的分析结果。';
+                        chatContainer.appendChild(aiMessage);
+                        chatContainer.scrollTop = chatContainer.scrollHeight;
+                    }, 1000);
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                }
+            }
+            sendButton.addEventListener('click', sendMessage);
+            chatInput.addEventListener('keypress', function(e) { if (e.key === 'Enter') { sendMessage(); } });
+        });
+    </script>
+    <script>
+        function byId(id){ return document.getElementById(id) }
+        var DATA_MODE = 'mock';
+        var _strategyCache = [];
+        function applyCompareMode(){ var sel=byId('strategy-compare-select'); var ms=byId('compare-mode-select'); if(!sel||!ms) return; var mode=ms.value; if(mode==='single'){ sel.removeAttribute('multiple'); sel.size=1 } else { sel.setAttribute('multiple',''); sel.size=4 } }
+        function setBars(data){
+          var c = byId('strategy-bars'); if(!c) return;
+          c.innerHTML = '';
+          var max = 1; data.forEach(function(d){ if(typeof d.return==='number'){ max = Math.max(max, Math.abs(d.return)) } });
+          data.forEach(function(d){
+            var h = Math.round( (Math.abs(d.return)/max) * 240 );
+            var color = d.return>=0? '#00c853' : '#ff1744';
+            var wrap = document.createElement('div'); wrap.style.display='flex'; wrap.style.flexDirection='column'; wrap.style.alignItems='center';
+            var bar = document.createElement('div'); bar.style.width='40px'; bar.style.height= h+'px'; bar.style.background = 'linear-gradient(to top, '+color+' 85%, transparent 15%)'; bar.style.borderRadius='4px';
+            var label = document.createElement('div'); label.style.marginTop='8px'; label.style.fontSize='0.8rem'; label.textContent = (d.name||'策略') + ' (' + (d.label||'') + ')';
+            wrap.appendChild(bar); wrap.appendChild(label); c.appendChild(wrap);
+          });
+        }
+        async function fetchStrategies(){
+          try{
+            if(DATA_MODE==='mock'){
+              var arr = [ {id:'s1', name:'动量策略'}, {id:'s2', name:'均值回归'}, {id:'s3', name:'趋势跟踪'}, {id:'s4', name:'套利策略'}, {id:'s5', name:'AI策略'} ];
+              _strategyCache = arr; return arr
+            }
+            var r = await fetch('/api/strategies'); var j = await r.json(); var arr2 = (j && (j.strategies||j)) || []; _strategyCache = Array.isArray(arr2)? arr2 : []; return _strategyCache
+          } catch (e) { return [] }
+        }
+        async function getInitialCapital(strategyId){
+          try{ var r = await fetch('/api/accounts/sim'); var j = await r.json(); var arr = (j && (j.accounts||j)) || []; if(Array.isArray(arr)&&arr.length>0){ var a=arr[0]; var cap = Number(a.initial_balance||a.InitialBalance||a.current_balance||a.CurrentBalance||0); if(cap>0) return cap } } catch (e) {}
+          try{ var s = (_strategyCache||[]).find(function(it){ return String(it.id||'')===String(strategyId||'') }); var p = s && (typeof s.parameters==='string'? JSON.parse(s.parameters) : s.parameters); var cfg = p && p.configuration; var cap = Number((cfg && (cfg.capital||cfg.initialBalance||cfg.investment)) || 0); if(cap>0) return cap } catch (e) {}
+          return 10000;
+        }
+        async function backtestStrategy(id, range, initialCapital){
+          var now = new Date(); function fmt(d){ var y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), da=String(d.getDate()).padStart(2,'0'); return y+'-'+m+'-'+da }
+          var start = new Date(now); if(range==='7d') start.setDate(now.getDate()-7); else if(range==='30d') start.setDate(now.getDate()-30); else if(range==='90d') start.setDate(now.getDate()-90); else start.setFullYear(now.getFullYear()-1);
+          try{
+            if(DATA_MODE==='mock'){
+              var days = range==='7d'? 7 : (range==='30d'? 30 : (range==='90d'? 90 : 365));
+              var series = []; var cum=0; for(var i=0;i<days;i++){ var d=new Date(start); d.setDate(start.getDate()+i); var k=fmt(d); var step = (Math.random()-0.45)*50; cum += step; series.push({ t:k, v:cum }) }
+              var totalProfit = cum; var base = (typeof initialCapital==='number' && initialCapital>0)? initialCapital : 10000; var returnRate = base>0? (totalProfit/base) : 0;
+              return { totalProfit: totalProfit, returnRate: returnRate, series: series }
+            }
+            var r = await fetch('/api/strategies/'+encodeURIComponent(id)+'/backtest', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ start_date: fmt(start), end_date: fmt(now) }) });
+            var j = await r.json();
+            var trades = Array.isArray(j&&j.trades)? j.trades : [];
+            var daily = {};
+            trades.forEach(function(t){ var d = new Date(t.created_at||t.CreatedAt||Date.now()); var k = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); var q = Number(t.quantity||t.Quantity||0); var p = Number(t.price||t.Price||0); var side = String(t.side||t.Side||'buy').toLowerCase(); var pf = p*q*0.01; if(side==='sell') pf = -pf; daily[k] = (daily[k]||0)+pf; });
+            var keys = Object.keys(daily).sort(); var series = []; var cum = 0; var notional = 0; trades.forEach(function(t){ var q = Number(t.quantity||t.Quantity||0); var p = Number(t.price||t.Price||0); notional += p*q });
+            keys.forEach(function(k){ cum += daily[k]; series.push({ t:k, v:cum }) });
+            var totalProfit = (j && j.performance && typeof j.performance.total_profit==='number')? j.performance.total_profit : cum;
+            var base = (typeof initialCapital==='number' && initialCapital>0)? initialCapital : (notional>0? notional : 10000);
+            var returnRate = base>0? (totalProfit/base) : 0;
+            return { totalProfit: totalProfit, returnRate: returnRate, series: series }
+          } catch (e) { return (Math.random()*0.2 - 0.05) }
+        }
+        function fillSelect(strategies){ var sel = byId('strategy-compare-select'); if(!sel) return; sel.innerHTML=''; strategies.forEach(function(s){ var opt=document.createElement('option'); opt.value=String(s.id||s.name||Math.random()); opt.textContent=String(s.name||('策略#'+opt.value)); sel.appendChild(opt) }); }
+        function showBars(){ byId('strategy-bars').style.display='flex'; var lc=byId('strategy-line-canvas'); if(lc){ lc.style.display='none' } }
+        function showLine(){ byId('strategy-bars').style.display='none'; var lc=byId('strategy-line-canvas'); if(lc){ lc.style.display='block' } }
+        function drawLineSeries(bundles){ var canvas = byId('strategy-line-canvas'); if(!canvas) return; var rect = canvas.getBoundingClientRect(); canvas.width = rect.width; canvas.height = rect.height; var ctx = canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height); var colors = ['#2962ff','#00c853','#ffab00','#ff1744','#9c27b0']; var padding = 20; var W = canvas.width - padding*2; var H = canvas.height - padding*2; var allVals=[]; bundles.forEach(function(b){ (b.series||[]).forEach(function(it){ allVals.push(it.v) }) }); var gmin = allVals.length? Math.min.apply(null, allVals) : 0; var gmax = allVals.length? Math.max.apply(null, allVals) : 1; bundles.forEach(function(b,idx){ var s = b.series||[]; if(s.length===0) return; ctx.strokeStyle = colors[idx%colors.length]; ctx.lineWidth = 2; ctx.beginPath(); for(var i=0;i<s.length;i++){ var v = s[i].v; var x = padding + (i/(s.length-1))*W; var y = padding + (1- ((v-gmin)/(gmax-gmin||1)) )*H; if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y) } ctx.stroke(); ctx.fillStyle = colors[idx%colors.length]; ctx.font = '12px Segoe UI'; ctx.fillText(String(b.name||''), padding+6, padding+14+idx*14) }) }
+        async function refreshCompare(){ var sel=byId('strategy-compare-select'); var rangeSel=byId('strategy-range-select'); var metricSel=byId('strategy-metric-select'); var modeSel=byId('compare-mode-select'); if(!sel||!rangeSel||!metricSel) return; var range = rangeSel.value; var metric=metricSel.value; var limit = (modeSel && modeSel.value==='single')? 1 : 5; var picked = Array.from(sel.selectedOptions).slice(0,limit); if(picked.length===0){ picked = Array.from(sel.options).slice(0,limit) }
+          var strategies = picked.map(function(o){ return { id:o.value, name:o.textContent } });
+          var results = [];
+          for(var i=0;i<strategies.length;i++){ var s=strategies[i]; var cap = await getInitialCapital(s.id); var bt = await backtestStrategy(s.id, range, cap); results.push({ name:s.name, totalProfit: bt.totalProfit, returnRate: bt.returnRate, series: bt.series }) }
+          if(metric==='profit_bars'){ showBars(); var mapped = results.map(function(r){ return { name:r.name, return:r.totalProfit, label: (r.totalProfit>=0? '+':'')+r.totalProfit.toFixed(2) } }); setBars(mapped) }
+          else if(metric==='return_bars'){ showBars(); var mapped2 = results.map(function(r){ return { name:r.name, return:r.returnRate, label: (r.returnRate>=0? '+':'')+(r.returnRate*100).toFixed(1)+'%' } }); setBars(mapped2) }
+          else { showLine(); drawLineSeries(results) }
+        }
+        async function init(){ var list = await fetchStrategies(); fillSelect(list); applyCompareMode(); await refreshCompare(); var btn=byId('strategy-compare-refresh'); if(btn) btn.addEventListener('click', refreshCompare); var ms=byId('strategy-metric-select'); if(ms) ms.addEventListener('change', refreshCompare); var rs=byId('strategy-range-select'); if(rs) rs.addEventListener('change', refreshCompare); var cm=byId('compare-mode-select'); if(cm) cm.addEventListener('change', function(){ applyCompareMode(); refreshCompare() }) }
+        if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', init) } else { init() }
+      
+    </script>
+    <script>
+      /* admin path kept as /admin, proxy via nginx */
+    </script>
+    <script>
+      
+        function showToast(msg){ var d=document.createElement('div'); d.className='toast'; d.textContent=String(msg||''); document.body.appendChild(d); setTimeout(function(){ try{ d.remove() } catch (e) { } }, 2000) }
+        var bc;
+        try { bc = new BroadcastChannel('signals') } catch (e) {}
+        function emit(){
+          var syms=['BTC/USDT','ETH/USDT','SOL/USDT','ADA/USDT'];
+          var s=syms[Math.floor(Math.random()*syms.length)];
+          var side=Math.random()>0.5?'buy':'sell';
+          var price=Number((Math.random()*1000+10).toFixed(2));
+          var sig={ id:String(Date.now()), type:side, symbol:s, price:price, strategy:'主页广播', strength:Math.random(), reason:'主页模拟实时信号', timestamp:Date.now(), mode:'realtime' };
+          if (bc) bc.postMessage({ type:'TRADING_SIGNAL', data:sig });
+          try { var arr=JSON.parse(localStorage.getItem('tradingSignals')||'[]'); if(!Array.isArray(arr)) arr=[]; arr.unshift({ type:'TRADING_SIGNAL', data:sig, timestamp:Date.now() }); if(arr.length>100) arr.splice(100); localStorage.setItem('tradingSignals', JSON.stringify(arr)) } catch (e) {}
+          showToast('已广播信号 '+s+' '+side);
+        }
+        var btn = document.getElementById('home-signal-broadcast');
+        if (btn) btn.addEventListener('click', emit);
+      
+    </script>
+    <script>
+      
+        function byId(id){ return document.getElementById(id) }
+        function text(el, s){ if(el) el.textContent = String(s) }
+        function fmtPct(v){ return (v>=0? '+':'') + (Math.abs(v)).toFixed(1) + '%'}
+        function fmtUSD(n){ if(n>=1e9) return '$'+(n/1e9).toFixed(1)+'B'; if(n>=1e6) return '$'+(n/1e6).toFixed(1)+'M'; return '$'+Number(n).toFixed(2) }
+        function getDataMode(){ var sel = byId('data-mode-select'); return sel? sel.value : 'mock' }
+        function getScreenerConfig(){ try{ var raw=localStorage.getItem('daily_screener_cfg'); if(raw){ var j=JSON.parse(raw); if(j) return j } } catch (e) { } return { basePoolSize: 300, minChange24: 10, minVolumeUSD: 100000000, minMcapUSD: 1000000000, minChange7d: -15, topCount: 7 } }
+        function setScreenerConfig(cfg){ try{ localStorage.setItem('daily_screener_cfg', JSON.stringify(cfg)) } catch (e) { } }
+        async function fetchTickers(symbols){ try{ var q = symbols.map(encodeURIComponent).map(function(s){ return 'symbols='+s }).join('&'); var r = await fetch('/api/market/tickers?'+q); var j = await r.json(); return j || {} } catch (e) { return {} } }
+        async function fetchMeta(symbols){ try{ var q = symbols.map(encodeURIComponent).map(function(s){ return 'symbols='+s }).join('&'); var r = await fetch('/api/market/meta?'+q); var j = await r.json(); return j || {} } catch (e) { return {} } }
+        function mockPool(){ var bases = ['BTC','ETH','SOL','DOGE','AVAX','ADA','XRP','LTC','LINK','MATIC','ARB','OP','APT','ATOM','NEAR','DOT','SUI','UNI','AAVE','INJ']; var sectorMap = { main:['BTC','ETH','XRP','ADA','SOL','LTC','DOT','LINK','MATIC'], platform:['AVAX','ADA','ATOM','NEAR','DOT','SUI'], layer2:['ARB','OP','MATIC'], defi:['UNI','AAVE'], ai:['FET','AGIX','OCEAN'], meme:['DOGE','SHIB','PEPE'], exchange:['BNB','OKB'] }; var arr=[]; for(var i=0;i<bases.length;i++){ var b=bases[i]; var price = Math.max(0.1, (Math.random()*10000)); var ch24 = (Math.random()*30-5); var ch7 = (Math.random()*40-20); var vol = (Math.random()*2e9); var mcap = (Math.random()*200e9 + 2e9); var sector = 'main'; Object.keys(sectorMap).forEach(function(k){ if(sectorMap[k] && sectorMap[k].indexOf(b)>=0) sector=k }); arr.push({ symbol: b+'/USDT', base:b, price:price, change24:ch24, change7:ch7, volume:vol, marketCap:mcap, athDistance: Math.random(), sector: sector }) } return arr }
+        function filterSector(pool){ var sel = byId('daily-sector-select'); var val = sel? sel.value : 'all'; if(val==='all') return pool; return pool.filter(function(it){ return String(it.sector||'')===val }) }
+        function sortPicks(list){ var sel=byId('daily-sort-select'); var key = sel? sel.value : 'change24'; var arr=list.slice(); arr.sort(function(a,b){ if(key==='volume') return Number(b.volume||0) - Number(a.volume||0); if(key==='mcap') return Number(b.marketCap||0) - Number(a.marketCap||0); return Number(b.change24||0) - Number(a.change24||0) }); return arr }
+        function applyScreener(pool){ var cfg=getScreenerConfig(); var res = pool.filter(function(it){ var strong = Number(it.change24||0) > Number(cfg.minChange24||10); var volOk = Number(it.volume||0) > Number(cfg.minVolumeUSD||1e8); var capOk = Number(it.marketCap||0) > Number(cfg.minMcapUSD||1e9); var safe7d = Number(it.change7||0) > Number(cfg.minChange7d||-15); return strong && volOk && capOk && safe7d }); res.sort(function(a,b){ return Number(b.change24||0) - Number(a.change24||0) }); var top = res.slice(0, Math.max(10, Number(cfg.topCount||7)+3) ); top.forEach(function(it){ var bonus=0; if(Number(it.volume||0) > 5e8) bonus+=2; if(Number(it.athDistance||1) < 0.3) bonus+=1.5; it._score = Number(it.change24||0) + bonus }); top.sort(function(a,b){ return (b._score||0) - (a._score||0) }); return top.slice(0, Number(cfg.topCount||7)) }
+        function renderCoins(list){
+          var box = document.querySelector('.coin-list');
+          if (!box) return;
+          box.innerHTML = '';
+          var sorted = sortPicks(list);
+          sorted.forEach(function(it){
+            var row = document.createElement('div'); row.className = 'coin-item';
+            var icon = document.createElement('div'); icon.className = 'coin-icon'; icon.textContent = String(it.base||it.symbol||'')[0]||'?';
+            var info = document.createElement('div'); info.className = 'coin-info';
+            var name = document.createElement('div'); name.className = 'coin-name'; name.textContent = String(it.base||'');
+            var sym = document.createElement('div'); sym.className = 'coin-symbol'; sym.textContent = String(it.symbol||'');
+            info.appendChild(name); info.appendChild(sym);
+            var price = document.createElement('div'); price.className = 'coin-price'; price.textContent = fmtUSD(Number(it.price||0));
+            var ch = document.createElement('div'); ch.className = 'coin-change ' + (Number(it.change24||0)>=0?'change-positive':'change-negative'); ch.textContent = fmtPct(Number(it.change24||0));
+            var meta = document.createElement('div'); meta.style.fontSize = '12px'; meta.style.color = 'var(--text-secondary)'; meta.style.marginLeft = 'auto'; meta.textContent = 'Vol ' + fmtUSD(Number(it.volume||0)) + ' • Mcap ' + fmtUSD(Number(it.marketCap||0)) + ' • 7d ' + fmtPct(Number(it.change7||0));
+            var actions = document.createElement('div'); actions.style.display='flex'; actions.style.alignItems='center'; actions.style.gap='6px';
+            var star = document.createElement('button'); star.className='icon-btn'; star.textContent='★'; star.title='加入自选';
+            star.addEventListener('click', function(){ try{ var fav=JSON.parse(localStorage.getItem('favorites')||'[]'); if(!Array.isArray(fav)) fav=[]; if(!fav.includes(it.base)) fav.push(it.base); localStorage.setItem('favorites', JSON.stringify(fav)); star.style.color='#fbbf24'; updateFavCount() } catch (e) {} });
+            var bell = document.createElement('button'); bell.className='icon-btn'; bell.textContent='🔔'; bell.title='创建提醒'; bell.addEventListener('click', function(){ openAlertConfig(it) });
+            var linkM = document.createElement('a'); linkM.className='btn btn-outline'; linkM.href='market.html?symbol='+encodeURIComponent(String(it.base||'')+'USDT'); linkM.textContent='行情';
+            var linkT = document.createElement('a'); linkT.className='btn btn-outline'; linkT.href='trade.html?symbol='+encodeURIComponent(String(it.base||'')+'USDT'); linkT.textContent='交易';
+            actions.appendChild(star); actions.appendChild(bell); actions.appendChild(linkM); actions.appendChild(linkT);
+            var badge = document.createElement('span'); badge.style.fontSize='12px'; badge.style.color='var(--text-secondary)'; badge.style.marginLeft='8px';
+            var left = Number(it.volume||0)>5e8? '超级放量' : '';
+            var right = Number(it.athDistance||1)<0.3? '距ATH<30%' : '';
+            badge.textContent = left + (left && right ? ' • ' : '') + right;
+            row.appendChild(icon); row.appendChild(info); row.appendChild(price); row.appendChild(ch); row.appendChild(meta); row.appendChild(actions); row.appendChild(badge);
+            box.appendChild(row);
+          });
+        }
+        async function runScreener(){ var mode = getDataMode(); var pool=[]; if(mode==='mock'){ pool = mockPool() } else { var syms=['BTC/USDT','ETH/USDT','SOL/USDT','DOGE/USDT','AVAX/USDT','ADA/USDT','XRP/USDT','LTC/USDT','LINK/USDT','MATIC/USDT']; var tick= await fetchTickers(syms); var meta = await fetchMeta(syms); pool = syms.map(function(s){ var t = tick[s]||{}; var m = meta[s]||{}; return { symbol:s, base:s.split('/')[0], price:Number(t.price||0), change24:Number(t.change_percent||t.ChangePercent||0), change7: Number(m.change7d||m.change_7d|| (Math.random()*40-20) ), volume:Number(t.volume||m.volumeUSD||0), marketCap: Number(m.marketCapUSD|| (2e9 + Math.random()*200e9) ), athDistance: Number(m.athDistance|| Math.random() ) } }) }
+          var picks = applyScreener(filterSector(pool)); renderCoins(picks); var last=byId('daily-screener-last'); if(last){ var now=new Date(); var h=String(now.getHours()).padStart(2,'0'); var m=String(now.getMinutes()).padStart(2,'0'); last.textContent='更新 '+h+':'+m } try{ localStorage.setItem('daily_screener_cache', JSON.stringify(picks)); localStorage.setItem('daily_screener_last', String(Date.now())) } catch (e) {} checkAlerts(picks) }
+        function pushStrategies(){ try{ var cache=JSON.parse(localStorage.getItem('daily_screener_cache')||'[]'); if(!Array.isArray(cache)||cache.length===0) return; var now=Date.now(); var payload = cache.slice(0,10).map(function(it,idx){ return { id: 'daily_'+String(it.base||'')+'_'+now+'_'+idx, name: 'DailyMomentum_'+String(it.base||''), type:'both', origin:'mature', category:'daily', params: ['momentum','volume'], description:'Auto-generated from Daily Screener' } }); fetch('/api/strategies/bulk', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(payload) }).then(function(){ showToast('已推送到策略中心') }).catch(function(){ showToast('推送失败') }) } catch (e) {} }
+        function showToast(msg){ var d=document.createElement('div'); d.className='toast'; d.textContent=String(msg||''); document.body.appendChild(d); setTimeout(function(){ try{ d.remove() } catch (e) { } }, 2000) }
+        function openAlertConfig(it){ var html='<div class="modal-overlay" id="alert-modal" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000">'+
+          '<div style="width:360px;background:var(--dark-light);border:1px solid var(--border);border-radius:10px;padding:16px;">'+
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;"><h3 style="margin:0">提醒设置 '+String(it.base||'')+'</h3><button class="icon-btn" onclick="document.getElementById(\'alert-modal\').remove()">×</button></div>'+
+          '<label style="display:block;font-size:12px;color:var(--text-secondary);margin-bottom:6px">价格 ≥ <input id="alert-price" type="number" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text)" value="'+Number(it.price||0).toFixed(2)+'"></label>'+
+          '<label style="display:block;font-size:12px;color:var(--text-secondary);margin-bottom:6px">24h涨幅 ≥ % <input id="alert-change" type="number" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text)" value="15"></label>'+
+          '<div style="display:flex;justify-content:flex-end;margin-top:12px;gap:8px"><button class="btn btn-outline" onclick="document.getElementById(\'alert-modal\').remove()">取消</button><button class="btn btn-primary" id="alert-save">保存</button></div>'+
+          '</div></div>'; document.body.insertAdjacentHTML('beforeend', html); var save=document.getElementById('alert-save'); if(save){ save.addEventListener('click', function(){ try{ var al=JSON.parse(localStorage.getItem('alerts')||'[]'); if(!Array.isArray(al)) al=[]; al.push({ base:String(it.base||''), price: Number(document.getElementById('alert-price').value||0), change: Number(document.getElementById('alert-change').value||0) }); localStorage.setItem('alerts', JSON.stringify(al)); document.getElementById('alert-modal').remove(); showToast('提醒已保存') } catch (e) {} }) } }
+        function checkAlerts(picks){ try{ var al=JSON.parse(localStorage.getItem('alerts')||'[]'); if(!Array.isArray(al)||al.length===0) return; picks.forEach(function(it){ al.forEach(function(a){ if(String(a.base||'')===String(it.base||'')){ if(a.price && Number(it.price||0)>=Number(a.price||0)) showToast(String(it.base||'')+' 价格触发 '+Number(a.price||0)); if(a.change && Number(it.change24||0)>=Number(a.change||0)) showToast(String(it.base||'')+' 涨幅触发 '+Number(a.change||0)+'%') } }) }) } catch (e) {} }
+        function scheduleUTC(){ try{ var now = new Date(); var next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()+1, 0,0,0)); var delay = next.getTime() - now.getTime(); setTimeout(function(){ runScreener(); scheduleUTC() }, Math.max(1000, delay)) } catch (e) {} }
+        function openConfig(){ var cfg=getScreenerConfig(); var html='<div class="modal-overlay" id="screener-modal" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000">'+
+          '<div style="width:420px;background:var(--dark-light);border:1px solid var(--border);border-radius:10px;padding:16px;">'+
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;"><h3 style="margin:0">筛选配置</h3><button class="icon-btn" onclick="document.getElementById(\'screener-modal\').remove()">×</button></div>'+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;color:var(--text-secondary)">'+
+          '<label>24h涨幅>%<input id="cfg-min-ch24" type="number" value="'+cfg.minChange24+'" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text)"></label>'+
+          '<label>24h成交量>$<input id="cfg-min-vol" type="number" value="'+cfg.minVolumeUSD+'" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text)"></label>'+
+          '<label>市值>$<input id="cfg-min-mcap" type="number" value="'+cfg.minMcapUSD+'" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text)"></label>'+
+          '<label>7d涨幅>%<input id="cfg-min-ch7" type="number" value="'+cfg.minChange7d+'" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text)"></label>'+
+          '<label>取前N只<input id="cfg-top" type="number" value="'+cfg.topCount+'" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text)"></label>'+
+          '</div>'+
+          '<div style="display:flex;justify-content:flex-end;margin-top:12px;gap:8px"><button class="btn btn-outline" onclick="document.getElementById(\'screener-modal\').remove()">取消</button><button class="btn btn-primary" id="cfg-save">保存</button></div>'+
+          '</div></div>';
+          document.body.insertAdjacentHTML('beforeend', html);
+          var save=document.getElementById('cfg-save'); if(save){ save.addEventListener('click', function(){ var n={ minChange24:Number(document.getElementById('cfg-min-ch24').value||10), minVolumeUSD:Number(document.getElementById('cfg-min-vol').value||1e8), minMcapUSD:Number(document.getElementById('cfg-min-mcap').value||1e9), minChange7d:Number(document.getElementById('cfg-min-ch7').value||-15), topCount:Number(document.getElementById('cfg-top').value||7) }; setScreenerConfig(n); document.getElementById('screener-modal').remove(); runScreener() }) }
+        }
+        function updateFavCount(){ try{ var fav=JSON.parse(localStorage.getItem('favorites')||'[]'); var c=byId('favorites-count'); if(c){ c.textContent=Array.isArray(fav)? fav.length : 0 } } catch (e) {} }
+        function openFavorites(){ try{ var fav=JSON.parse(localStorage.getItem('favorites')||'[]'); if(!Array.isArray(fav)) fav=[]; var html='<div class="modal-overlay" id="fav-modal" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000">'+
+          '<div style="width:420px;background:var(--dark-light);border:1px solid var(--border);border-radius:10px;padding:16px;">'+
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;"><h3 style="margin:0">自选列表</h3><button class="icon-btn" onclick="document.getElementById(\'fav-modal\').remove()">×</button></div>'+
+          '<div id="fav-list" style="display:flex;flex-direction:column;gap:8px"></div>'+
+          '</div></div>';
+          document.body.insertAdjacentHTML('beforeend', html);
+          var list=document.getElementById('fav-list'); fav.forEach(function(b){ var row=document.createElement('div'); row.style.display='flex'; row.style.alignItems='center'; row.style.justifyContent='space-between'; row.style.gap='8px'; var name=document.createElement('span'); name.textContent=String(b); var rm=document.createElement('button'); rm.className='btn btn-outline'; rm.textContent='移除'; rm.addEventListener('click', function(){ try{ var cur=JSON.parse(localStorage.getItem('favorites')||'[]'); cur=Array.isArray(cur)? cur.filter(function(x){ return x!==b }) : []; localStorage.setItem('favorites', JSON.stringify(cur)); row.remove(); updateFavCount() } catch (e) { } }); row.appendChild(name); row.appendChild(rm); list.appendChild(row) }) } catch (e) { }
+        }
+        function exportCSV(){ try{ var box = document.querySelector('.coin-list'); var rows = Array.from(box.querySelectorAll('.coin-item')); var lines=['Symbol,Name,Price,Change24,Volume,MarketCap']; rows.forEach(function(r){ var name=r.querySelector('.coin-name').textContent; var sym=r.querySelector('.coin-symbol').textContent; var price=r.querySelector('.coin-price').textContent; var ch=r.querySelector('.coin-change').textContent; var meta=r.querySelector('div[style*="font-size:12px"]').textContent; var vol=(meta.match(/Vol\s\$(\S+)/)||[])[1]||''; var mcap=(meta.match(/Mcap\s\$(\S+)/)||[])[1]||''; lines.push([sym,name,price,ch,vol,mcap].join(',')) }); var blob = new Blob([lines.join('\n')], {type:'text/csv'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='daily_screener.csv'; a.click(); URL.revokeObjectURL(a.href) } catch (e) { }
+        }
+        function bindRefresh(){ var btn = byId('daily-screener-refresh'); if(btn){ btn.addEventListener('click', runScreener) } var modeSel = byId('data-mode-select'); if(modeSel){ modeSel.addEventListener('change', runScreener) } var sectorSel=byId('daily-sector-select'); if(sectorSel){ sectorSel.addEventListener('change', runScreener) } var cfgBtn=byId('daily-screener-config'); if(cfgBtn){ cfgBtn.addEventListener('click', openConfig) } var expBtn=byId('daily-screener-export'); if(expBtn){ expBtn.addEventListener('click', exportCSV) } var pushBtn=byId('daily-screener-push'); if(pushBtn){ pushBtn.addEventListener('click', pushStrategies) } var favLink=byId('favorites-link'); if(favLink){ favLink.addEventListener('click', function(e){ e.preventDefault(); openFavorites() }) } }
+        async function init(){
+          bindRefresh();
+          try {
+            var cache = localStorage.getItem('daily_screener_cache');
+            if (cache) {
+              var arr = JSON.parse(cache);
+              if (Array.isArray(arr) && arr.length) {
+                renderCoins(arr);
+                var last = byId('daily-screener-last');
+                if (last) {
+                  var ts = Number(localStorage.getItem('daily_screener_last') || 0);
+                  if (ts) {
+                    var d = new Date(ts);
+                    var h = String(d.getHours()).padStart(2, '0');
+                    var m = String(d.getMinutes()).padStart(2, '0');
+                    last.textContent = '更新 ' + h + ':' + m;
+                  }
+                }
+              }
+            }
+          } catch (e) {}
+          await runScreener();
+          scheduleUTC();
+        }
+        if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', init) } else { init() }
+        setInterval(updateFavCount, 5000); updateFavCount()
+      
+    </script>
+    <script>
+        function byId(id){ return document.getElementById(id) }
+        function showToast(msg){ var d=document.createElement('div'); d.className='toast'; d.textContent=String(msg||''); document.body.appendChild(d); setTimeout(function(){ try{ d.remove() } catch (e) { } }, 2000) }
+        function collectPopularStrategies(){ var items = Array.from(document.querySelectorAll('.strategy-list .strategy-item')); return items.map(function(it, idx){ var name = (it.querySelector('.strategy-name')||{}).textContent || ('热门策略#'+idx); var perf = (it.querySelector('.performance-positive, .performance-negative')||{}).textContent || ''; var risk = (it.querySelector('.strategy-performance span:nth-child(2)')||{}).textContent || ''; return { name:name, perf:perf, risk:risk } }) }
+        async function pushPopular(){ try{ var list = collectPopularStrategies(); if(!Array.isArray(list) || list.length===0){ showToast('暂无热门策略'); return } var now=Date.now(); var payload = list.map(function(s, i){ return { id: 'popular_'+now+'_'+i, name: s.name, type:'both', origin:'mature', category:'popular', params:['curated'], description: 'Popular strategy '+s.name+' '+s.perf+' '+s.risk } }); await fetch('/api/strategies/bulk', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(payload) }); showToast('热门策略已推送') } catch (e) { showToast('推送失败') } }
+        function bind(){ var btn=byId('popular-strategy-push'); if(btn){ btn.addEventListener('click', pushPopular) } }
+        if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', bind) } else { bind() }
+    </script>
+</body>
+</html>

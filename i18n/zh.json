@@ -1,0 +1,14 @@
+{
+  "nav_home": "首页",
+  "nav_signals": "交易信号",
+  "nav_strategies": "策略中心",
+  "nav_assets": "资产管理",
+  "nav_klines": "行情",
+  "nav_backtest": "策略回测",
+  "nav_admin": "管理后台",
+  "trade_panel": "交易面板",
+  "positions": "持仓",
+  "trades": "交易记录",
+  "start_auto_trade": "开始自动交易",
+  "stop_auto_trade": "停止自动交易"
+}

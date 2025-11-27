@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>专业交易平台 - 数字货币交易</title>
+  <style>
+    :root{--primary-bg:#0d1421;--secondary-bg:#1a202c;--tertiary-bg:#2d3748;--border-color:#4a5568;--text-primary:#f7fafc;--text-secondary:#a0aec0;--success-color:#48bb78;--danger-color:#f56565;--warning-color:#ed8936;--info-color:#4299e1}
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--primary-bg);color:var(--text-primary);line-height:1.5;overflow-x:hidden}
+    .trade-container{display:grid;grid-template-rows:auto 1fr auto;min-height:100vh}
+    .trade-header{background:linear-gradient(135deg,var(--secondary-bg) 0%,var(--tertiary-bg) 100%);padding:12px 20px;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}
+    .symbol-display h1{font-size:20px;font-weight:700;margin:0;color:var(--text-primary)}
+    .price-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .price-value{font-size:22px;font-weight:700}
+    .price-value.up{color:var(--success-color)}
+    .price-value.down{color:var(--danger-color)}
+    .price-change,.change-percent{font-size:14px;font-weight:600;padding:4px 8px;border-radius:4px}
+    .price-change.up,.change-percent.up{color:var(--success-color);background:rgba(72,187,120,0.1)}
+    .price-change.down,.change-percent.down{color:var(--danger-color);background:rgba(245,101,101,0.1)}
+    .connection-info{display:flex;align-items:center;gap:8px;color:var(--text-secondary);font-size:14px}
+    .status-dot{color:var(--success-color);font-size:12px}
+    .trade-main{display:grid;grid-template-columns:250px 1fr 300px;grid-template-rows:1fr auto;grid-template-areas:"markets chart orderbook" "markets chart orderflow" "trading trading trading";gap:1px;background:var(--border-color);flex:1;min-height:0}
+    .trade-module{background:var(--secondary-bg);min-height:200px;display:flex;flex-direction:column}
+    .module-header{padding:12px 15px;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center;background:var(--tertiary-bg)}
+    .module-header h3{font-size:14px;font-weight:600;margin:0;color:var(--text-primary)}
+    .module-controls{display:flex;gap:4px}
+    .module-controls button{background:none;border:none;color:var(--text-secondary);cursor:pointer;padding:2px 6px;border-radius:3px;font-size:12px}
+    .module-controls button:hover{background:var(--border-color);color:var(--text-primary)}
+    .module-content{flex:1;padding:15px;overflow:auto}
+    .trade-markets{grid-area:markets}
+    .trade-chart{grid-area:chart;min-height:400px}
+    .trade-orderbook{grid-area:orderbook}
+    .trade-orderflow{grid-area:orderflow}
+    .trade-trading{grid-area:trading;min-height:300px}
+    .trade-order-form{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:20px}
+    .form-section{background:var(--tertiary-bg);padding:20px;border-radius:6px}
+    .side-selection{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+    .side-btn{padding:12px;border:2px solid transparent;background:var(--border-color);color:var(--text-secondary);border-radius:6px;font-weight:600;cursor:pointer;transition:all .2s}
+    .side-btn.active.buy{background:rgba(72,187,120,0.2);color:var(--success-color);border-color:var(--success-color)}
+    .side-btn.active.sell{background:rgba(245,101,101,0.2);color:var(--danger-color);border-color:var(--danger-color)}
+    .form-group{margin-bottom:15px}
+    .form-group label{display:block;margin-bottom:6px;color:var(--text-secondary);font-size:14px;font-weight:500}
+    .form-group input{width:100%;padding:10px;border:1px solid var(--border-color);border-radius:4px;background:var(--primary-bg);color:var(--text-primary);font-size:14px}
+    .percentage-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:15px}
+    .percentage-buttons button{padding:8px;border:1px solid var(--border-color);background:var(--primary-bg);color:var(--text-secondary);border-radius:4px;cursor:pointer;font-size:12px}
+    .submit-order-btn{width:100%;padding:12px;border:none;border-radius:6px;font-size:16px;font-weight:600;cursor:pointer;margin-top:10px}
+    .submit-order-btn.buy-btn{background:var(--success-color);color:#fff}
+    .submit-order-btn.sell-btn{background:var(--danger-color);color:#fff}
+    @media(max-width:1200px){.trade-main{grid-template-columns:200px 1fr 280px}}
+    @media(max-width:992px){.trade-main{grid-template-columns:1fr;grid-template-areas:"chart" "orderbook" "orderflow" "markets" "trading";grid-template-rows:repeat(5,auto)}.trade-module{min-height:300px}}
+    @media(max-width:768px){.trade-header{flex-direction:column;align-items:flex-start;gap:10px}.price-info{gap:8px}.price-value{font-size:18px}.trade-order-form{grid-template-columns:1fr;gap:15px;padding:15px}}
+  </style>
+  <script src="/js/core/event-bus.js"></script>
+  <script src="/js/services/symbol-service.js"></script>
+  <script src="/js/services/connection-pool.js"></script>
+  <script src="/js/data/trade-feed.js"></script>
+</head>
+<body>
+  <div class="trade-container">
+    <header class="trade-header">
+      <div class="symbol-display">
+        <h1 id="symbolDisplay">BTC/USDT</h1>
+        <div class="price-info">
+          <span class="price-label">最新价:</span>
+          <span id="currentPrice" class="price-value">--</span>
+          <span id="priceChange" class="price-change">--</span>
+          <span id="priceChangePercent" class="change-percent">--</span>
+        </div>
+      </div>
+      <div class="connection-info">
+        <span id="data-source-status" class="status-dot">●</span>
+        <span class="status-text">实时数据</span>
+      </div>
+    </header>
+    <main class="trade-main">
+      <section class="trade-module trade-markets">
+        <div class="module-header">
+          <h3>市场列表</h3>
+          <div class="module-controls"><button class="toggle-module">−</button><button class="close-module">×</button></div>
+        </div>
+        <div class="module-content">
+          <div class="markets-list">
+            <div class="market-item active" data-symbol="BTCUSDT"><span class="symbol">BTC/USDT</span><span class="price">--</span><span class="change">--</span></div>
+            <div class="market-item" data-symbol="ETHUSDT"><span class="symbol">ETH/USDT</span><span class="price">--</span><span class="change">--</span></div>
+            <div class="market-item" data-symbol="SOLUSDT"><span class="symbol">SOL/USDT</span><span class="price">--</span><span class="change">--</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="trade-module trade-chart">
+        <div class="module-header"><h3>价格图表</h3><div class="module-controls"><button class="toggle-module">−</button><button class="close-module">×</button></div></div>
+        <div class="module-content"><div id="chartContainer"><div id="tv-chart" style="width:100%;height:400px"></div></div></div>
+      </section>
+      <section class="trade-module trade-orderbook">
+        <div class="module-header"><h3>订单簿</h3><div class="module-controls"><button class="toggle-module">−</button><button class="close-module">×</button></div></div>
+        <div class="module-content"><div id="depthChart"><div class="depth-section"><h4>买盘</h4><div id="bids-list"></div></div><div class="depth-section"><h4>卖盘</h4><div id="asks-list"></div></div></div></div>
+      </section>
+      <section class="trade-module trade-orderflow">
+        <div class="module-header"><h3>实时成交</h3><div class="module-controls"><button class="toggle-module">−</button><button class="close-module">×</button></div></div>
+        <div class="module-content"><div id="tradesList"></div></div>
+      </section>
+      <section class="trade-module trade-trading">
+        <div class="module-header"><h3>交易</h3><div class="module-controls"><button class="toggle-module">−</button><button class="close-module">×</button></div></div>
+        <div class="module-content">
+          <form id="orderForm" class="trade-order-form">
+            <div class="form-section">
+              <div class="side-selection"><button type="button" class="side-btn buy active" data-side="buy">买入</button><button type="button" class="side-btn sell" data-side="sell">卖出</button></div>
+              <div class="form-group"><label>价格 (USDT)</label><input type="number" name="price" placeholder="输入价格" step="0.01"></div>
+              <div class="form-group"><label>数量</label><input type="number" name="quantity" placeholder="输入数量" step="0.0001"></div>
+              <div class="form-group"><label>总计 (USDT)</label><input type="text" name="total" readonly placeholder="0.00"></div>
+              <div class="percentage-buttons"><button type="button" data-percent="25">25%</button><button type="button" data-percent="50">50%</button><button type="button" data-percent="75">75%</button><button type="button" data-percent="100">100%</button></div>
+              <button type="submit" class="submit-order-btn buy-btn">买入 BTC</button>
+            </div>
+            <div class="form-section">
+              <h4>账户信息</h4>
+              <div class="balance-info"><div>可用余额: <span id="availableBalance">-- USDT</span></div><div>持有数量: <span id="heldAmount">-- BTC</span></div></div>
+              <h4>订单历史</h4>
+              <div class="order-history"><div>最近订单将显示在这里</div></div>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+  <footer class="trade-footer"><div class="footer-content"><span>连接状态: <span id="connectionStatus">已连接</span></span><span>最后更新: <span id="lastUpdate">--</span></span><span>数据延迟: <span id="dataLatency">-- ms</span></span></div></footer>
+  <script>
+    class TradePage{
+      constructor(){ this.currentSymbol='BTCUSDT'; this.init() }
+      init(){ this.initURLParams(); this.initEventListeners(); this.initModuleControls(); this.initOrderForm(); this.connectDataSources() }
+      initURLParams(){ const p=new URLSearchParams(location.search||''); const s=p.get('symbol')||'BTCUSDT'; this.setSymbol(s) }
+      initEventListeners(){ if(!window.eventBus) return; window.eventBus.on('trade.tickerUpdated', d=>{ this.updatePriceDisplay(d) }); window.eventBus.on('trade.depthUpdated', d=>{ this.updateDepthDisplay(d) }); window.eventBus.on('trade.tradesUpdated', d=>{ this.updateTradesList(d) }); window.eventBus.on('trade.symbolChanged', d=>{ this.setSymbol(d.symbol, d.displayName) }); window.eventBus.on('connection.connected', ()=>{ this.updateConnectionStatus(true) }); window.eventBus.on('connection.disconnected', ()=>{ this.updateConnectionStatus(false) }) }
+      initModuleControls(){ Array.from(document.querySelectorAll('.trade-module')).forEach(m=>{ const t=m.querySelector('.toggle-module'); const c=m.querySelector('.close-module'); const content=m.querySelector('.module-content'); t&&t.addEventListener('click',()=>{ if(!content) return; const hide=content.style.display!=='none'; content.style.display=hide?'none':'block'; t.textContent=hide?'+':'−' }); c&&c.addEventListener('click',()=>{ m.style.display='none' }) }); Array.from(document.querySelectorAll('.market-item')).forEach(it=>{ it.addEventListener('click',()=>{ const sym=it.getAttribute('data-symbol')||'BTCUSDT'; this.setSymbol(sym) }) }) }
+      initOrderForm(){ const form=document.getElementById('orderForm'); if(!form) return; const sideBtns=form.querySelectorAll('.side-btn'); const submit=form.querySelector('.submit-order-btn'); sideBtns.forEach(b=>{ b.addEventListener('click',()=>{ sideBtns.forEach(x=>x.classList.remove('active')); b.classList.add('active'); const side=b.dataset.side||'buy'; const base=(this.currentSymbol||'BTCUSDT').replace('USDT',''); submit.textContent=(side==='buy'? '买入 ':'卖出 ')+base; submit.className='submit-order-btn '+(side==='buy'? 'buy-btn':'sell-btn') }) }); const price=form.querySelector('input[name="price"]'); const qty=form.querySelector('input[name="quantity"]'); const total=form.querySelector('input[name="total"]'); const calc=()=>{ const p=parseFloat(price&&price.value)||0; const q=parseFloat(qty&&qty.value)||0; const t=p*q; if(total) total.value=(t>0? t.toFixed(2): '0.00') }; price&&price.addEventListener('input',calc); qty&&qty.addEventListener('input',calc); Array.from(form.querySelectorAll('.percentage-buttons button')).forEach(btn=>{ btn.addEventListener('click',()=>{ const pct=parseFloat(btn.dataset.percent||'0'); const avail=1000; const cur=parseFloat(document.getElementById('currentPrice').textContent)||50000; const max=avail/cur; const amt=max*(pct/100); if(qty){ qty.value=amt.toFixed(6); qty.dispatchEvent(new Event('input',{bubbles:true})) } }) }); form.addEventListener('submit',e=>{ e.preventDefault(); const side=(form.querySelector('.side-btn.active')?.dataset.side)||'buy'; alert((side==='buy'? '买入':'卖出')+'订单提交成功'); window.eventBus && window.eventBus.emit('order.placed',{ side, symbol:this.currentSymbol, price:parseFloat(price&&price.value)||0, quantity:parseFloat(qty&&qty.value)||0 }) }) }
+      setSymbol(symbol, displayName){ this.currentSymbol=symbol; const el=document.getElementById('symbolDisplay'); if(el){ el.textContent = displayName || this.formatSymbol(symbol) } document.title=(this.formatSymbol(symbol))+' - 交易'; window.eventBus && window.eventBus.emit('trade.symbolChanged',{ symbol, displayName: displayName || this.formatSymbol(symbol) }) }
+      formatSymbol(symbol){ try{ const ex=(new URLSearchParams(location.search||'')).get('exchange')||'binance'; return window.fmtDisplaySymbol? window.fmtDisplaySymbol(ex, symbol): (window.symbolService? window.symbolService.formatDisplay(symbol, ex): String(symbol||'').replace('USDT','/USDT')) }catch(_){ return String(symbol||'') } }
+      updatePriceDisplay(t){ const cur=document.getElementById('currentPrice'); const ch=document.getElementById('priceChange'); const pct=document.getElementById('priceChangePercent'); const lp=Number(t&&t.lastPrice||t&&t.price||t&&t.close||0); const pc=Number(t&&t.priceChange||t&&t.change||0); const pp=Number(t&&t.priceChangePercent||t&&t.change_percent_24h||0); if(cur){ cur.textContent=lp? lp.toFixed(2): cur.textContent; cur.className='price-value '+(pc>=0?'up':'down') } if(ch){ ch.textContent=(pc>=0?'+':'')+pc.toFixed(2); ch.className='price-change '+(pc>=0?'up':'down') } if(pct){ pct.textContent=(pp>=0?'+':'')+pp.toFixed(2)+'%'; pct.className='change-percent '+(pp>=0?'up':'down') } const lu=document.getElementById('lastUpdate'); if(lu){ lu.textContent = new Date().toLocaleTimeString() } }
+      updateDepthDisplay(d){ const bids=(d&&d.bids)||[]; const asks=(d&&d.asks)||[]; const b=document.getElementById('bids-list'); const a=document.getElementById('asks-list'); if(b){ b.innerHTML=bids.slice(0,25).map(it=>'<div class="depth-level"><span class="price">'+Number(it[0]).toFixed(2)+'</span><span class="amount">'+Number(it[1]).toFixed(4)+'</span></div>').join('') } if(a){ a.innerHTML=asks.slice(0,25).map(it=>'<div class="depth-level"><span class="price">'+Number(it[0]).toFixed(2)+'</span><span class="amount">'+Number(it[1]).toFixed(4)+'</span></div>').join('') } }
+      updateTradesList(arr){ const list=document.getElementById('tradesList'); if(!list) return; const trades=Array.isArray(arr)? arr: [arr]; let html=''; trades.slice(0,50).forEach(t=>{ const buy=(t.isBuyerMaker!==undefined)? !t.isBuyerMaker : (String(t.side||'').toLowerCase()!=='sell'); const time=new Date(Number(t.ts||Date.now())).toLocaleTimeString(); html += '<div class="trade-item"><span class="price '+(buy?'buy':'sell')+'">'+Number(t.price||0).toFixed(2)+'</span><span class="amount">'+Number(t.qty||t.quantity||0).toFixed(4)+'</span><span class="time">'+time+'</span></div>' }); list.innerHTML=html }
+      updateConnectionStatus(connected){ const dot=document.getElementById('data-source-status'); const text=document.querySelector('.status-text'); const cs=document.getElementById('connectionStatus'); if(dot){ dot.style.color = connected? 'var(--success-color)' : 'var(--danger-color)' } if(text){ text.textContent = connected? '实时数据' : '连接断开' } if(cs){ cs.textContent = connected? '已连接' : '已断开'; cs.style.color = connected? 'var(--success-color)' : 'var(--danger-color)' } }
+      connectDataSources(){ this.startMockData(); this.mountTv(); this.loadDataSourceManager() }
+      startMockData(){ if(window.__tradeProMockTimer) return; window.__tradeProMockTimer = setInterval(()=>{ if(window.eventBus){ const base=50000+Math.random()*5000; const change=(Math.random()-0.5)*1000; const changePercent=(change/base)*100; window.eventBus.emit('trade.tickerUpdated',{ symbol:this.currentSymbol, lastPrice:base.toFixed(2), priceChange:change.toFixed(2), priceChangePercent:changePercent.toFixed(2) }); const bids=[], asks=[]; for(let i=0;i<10;i++){ bids.push([(base-(i+1)*10).toFixed(2),(Math.random()*2).toFixed(4)]); asks.push([(base+(i+1)*10).toFixed(2),(Math.random()*2).toFixed(4)]) } window.eventBus.emit('trade.depthUpdated',{ bids, asks }); const trades=[]; for(let i=0;i<3;i++){ trades.push({ price:(base+(Math.random()-0.5)*100).toFixed(2), qty:(Math.random()*0.1).toFixed(4), ts:Date.now()-i*1000, isBuyerMaker:Math.random()>0.5 }) } window.eventBus.emit('trade.tradesUpdated', trades) } }, 2000) }
+      mountTv(){ const c=document.getElementById('tv-chart'); if(!c) return; const ex=(new URLSearchParams(location.search||'').get('exchange')||'binance'); const s=this.currentSymbol; c.textContent=''; if(typeof TradingView==='undefined'||!TradingView.widget){ c.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:'+String(getComputedStyle(document.body).getPropertyValue('--text-secondary')||'#a0aec0')+'">图表组件不可用</div>'; return } new TradingView.widget({ symbol:(String(ex||'binance').toUpperCase()+':'+String(s||'BTCUSDT').toUpperCase()), interval:'60', autosize:true, container_id:'tv-chart', hide_side_toolbar:false, locale:'zh_CN', theme:'Dark' }) }
+      loadDataSourceManager(){ const s=document.createElement('script'); s.src='/js/data-source-manager.js'; s.onload=()=>{ try{ window.useDataSourceManager=true; window.dataSourceManager=new window.DataSourceManager(); window.dataSourceManager.start(); const norm=(window.normSymbol? window.normSymbol('binance', this.currentSymbol): this.currentSymbol); ['depth','trades','ticker'].forEach(tp=>{ try{ window.dataSourceManager.subscribe(norm,tp) }catch(_){ } }) }catch(_){ } }; document.head.appendChild(s) }
+    }
+    if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', ()=>{ new TradePage() }) } else { new TradePage() }
+  </script>
+</body>
+</html>

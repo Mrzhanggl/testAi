@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #0056b3;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .success { border-left: 4px solid #28a745; }
+        .error { border-left: 4px solid #dc3545; }
+    </style>
+</head>
+<body>
+    <h1>钱包跟单系统 API 测试</h1>
+    
+    <div class="test-section">
+        <h2>基础API测试</h2>
+        <button class="test-button" onclick="testHealth()">测试健康检查</button>
+        <button class="test-button" onclick="testWalletTraders()">测试交易员列表</button>
+        <button class="test-button" onclick="testAdminDashboard()">测试管理后台</button>
+        <div id="basic-result" class="result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>钱包功能测试</h2>
+        <button class="test-button" onclick="testConnectWallet()">测试连接钱包</button>
+        <button class="test-button" onclick="testConnectedWallets()">测试已连接钱包</button>
+        <button class="test-button" onclick="testBlockchainQuery()">测试链上查询</button>
+        <div id="wallet-result" class="result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>跟单功能测试</h2>
+        <button class="test-button" onclick="testStartCopyTrading()">测试开始跟单</button>
+        <button class="test-button" onclick="testGetCopyTrades()">测试获取跟单列表</button>
+        <div id="copy-result" class="result"></div>
+    </div>
+
+    <script>
+        const API_BASE_URL = '/api';
+        
+        function showResult(elementId, data, isError = false) {
+            const element = document.getElementById(elementId);
+            element.className = 'result ' + (isError ? 'error' : 'success');
+            element.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+        }
+        
+        async function makeRequest(url, options = {}) {
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                });
+                
+                const text = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch {
+                    data = text;
+                }
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${typeof data === 'string' ? data : JSON.stringify(data)}`);
+                }
+                
+                return data;
+            } catch (error) {
+                throw error;
+            }
+        }
+        
+        // 基础API测试
+        async function testHealth() {
+            try {
+                const result = await makeRequest(`${API_BASE_URL}/health`);
+                showResult('basic-result', result);
+            } catch (error) {
+                showResult('basic-result', error.message, true);
+            }
+        }
+        
+        async function testWalletTraders() {
+            try {
+                const result = await makeRequest(`${API_BASE_URL}/wallet/traders`);
+                showResult('basic-result', result);
+            } catch (error) {
+                showResult('basic-result', error.message, true);
+            }
+        }
+        
+        async function testAdminDashboard() {
+            try {
+                const result = await makeRequest(`${API_BASE_URL}/admin/dashboard`);
+                showResult('basic-result', result);
+            } catch (error) {
+                showResult('basic-result', error.message, true);
+            }
+        }
+        
+        // 钱包功能测试
+        async function testConnectWallet() {
+            try {
+                const result = await makeRequest(`${API_BASE_URL}/wallet/connect`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        wallet_type: 'metamask',
+                        chain: 'ethereum'
+                    })
+                });
+                showResult('wallet-result', result);
+            } catch (error) {
+                showResult('wallet-result', error.message, true);
+            }
+        }
+        
+        async function testConnectedWallets() {
+            try {
+                const result = await makeRequest(`${API_BASE_URL}/wallet/connected`);
+                showResult('wallet-result', result);
+            } catch (error) {
+                showResult('wallet-result', error.message, true);
+            }
+        }
+        
+        async function testBlockchainQuery() {
+            try {
+                const address = '0x742d35Cc6634C0532925a3b844Bc9e7595f525E9'; // 示例地址
+                const result = await makeRequest(`${API_BASE_URL}/wallet/blockchain/query/${address}`);
+                showResult('wallet-result', result);
+            } catch (error) {
+                showResult('wallet-result', error.message, true);
+            }
+        }
+        
+        // 跟单功能测试
+        async function testStartCopyTrading() {
+            try {
+                const result = await makeRequest(`${API_BASE_URL}/wallet/copy-trading/start`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        wallet_id: 'test-wallet-1',
+                        trader_id: 'trader-1',
+                        amount: 1000,
+                        copy_type: 'normal',
+                        stop_loss: 5,
+                        take_profit: 20,
+                        max_positions: 5,
+                        auto_copy: true
+                    })
+                });
+                showResult('copy-result', result);
+            } catch (error) {
+                showResult('copy-result', error.message, true);
+            }
+        }
+        
+        async function testGetCopyTrades() {
+            try {
+                const walletId = 'test-wallet-1';
+                const result = await makeRequest(`${API_BASE_URL}/wallet/copy-trades/${walletId}`);
+                showResult('copy-result', result);
+            } catch (error) {
+                showResult('copy-result', error.message, true);
+            }
+        }
+        
+        // 页面加载时自动测试基础API
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                testHealth();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>策略参数配置 - 策略交易中心</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="strategy-params-container">
+        <!-- Header -->
+        <header class="params-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <button class="btn-back" onclick="window.history.back()">
+                        ← 返回
+                    </button>
+                    <h1 class="params-title">策略参数配置</h1>
+                </div>
+                <div class="header-actions">
+                    <button class="btn-secondary" id="saveConfigBtn">💾 保存配置</button>
+                    <button class="btn-primary" id="nextStepBtn">下一步 →</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Progress Indicator -->
+        <div class="progress-indicator">
+            <div class="progress-step completed">
+                <div class="step-number">1</div>
+                <div class="step-label">策略创建</div>
+            </div>
+            <div class="progress-step completed">
+                <div class="step-number">2</div>
+                <div class="step-label">策略设计</div>
+            </div>
+            <div class="progress-step active">
+                <div class="step-number">3</div>
+                <div class="step-label">参数配置</div>
+            </div>
+            <div class="progress-step">
+                <div class="step-number">4</div>
+                <div class="step-label">回测验证</div>
+            </div>
+            <div class="progress-step">
+                <div class="step-number">5</div>
+                <div class="step-label">策略部署</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="params-workspace">
+            <!-- Left Panel - Parameter Categories -->
+            <aside class="params-sidebar">
+                <div class="sidebar-header">
+                    <h3>参数分类</h3>
+                </div>
+                <div class="category-list">
+                    <div class="category-item active" data-category="basic">
+                        <div class="category-icon">⚙️</div>
+                        <div class="category-info">
+                            <div class="category-name">基础参数</div>
+                            <div class="category-desc">策略基本设置</div>
+                        </div>
+                    </div>
+                    <div class="category-item" data-category="entry">
+                        <div class="category-icon">📈</div>
+                        <div class="category-info">
+                            <div class="category-name">入场参数</div>
+                            <div class="category-desc">入场条件设置</div>
+                        </div>
+                    </div>
+                    <div class="category-item" data-category="exit">
+                        <div class="category-icon">📉</div>
+                        <div class="category-info">
+                            <div class="category-name">出场参数</div>
+                            <div class="category-desc">出场条件设置</div>
+                        </div>
+                    </div>
+                    <div class="category-item" data-category="risk">
+                        <div class="category-icon">🛡️</div>
+                        <div class="category-info">
+                            <div class="category-name">风险管理</div>
+                            <div class="category-desc">风险控制参数</div>
+                        </div>
+                    </div>
+                    <div class="category-item" data-category="advanced">
+                        <div class="category-icon">🔧</div>
+                        <div class="category-info">
+                            <div class="category-name">高级参数</div>
+                            <div class="category-desc">高级设置选项</div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Panel - Parameter Forms -->
+            <main class="params-main">
+                <!-- Strategy Info -->
+                <div class="strategy-info-card">
+                    <div class="info-header">
+                        <h3>策略信息</h3>
+                        <div class="strategy-status">
+                            <span class="status-indicator active"></span>
+                            <span>运行中</span>
+                        </div>
+                    </div>
+                    <div class="info-content">
+                        <div class="info-item">
+                            <label>策略名称:</label>
+                            <span id="strategyName">移动平均线策略</span>
+                        </div>
+                        <div class="info-item">
+                            <label>交易模式:</label>
+                            <span id="tradingMode">现货交易</span>
+                        </div>
+                        <div class="info-item">
+                            <label>杠杆倍数:</label>
+                            <span id="leverageInfo">无杠杆</span>
+                        </div>
+                        <div class="info-item">
+                            <label>交易对:</label>
+                            <span id="tradingPairs">BTC/USDT, ETH/USDT</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Parameter Forms -->
+                <div class="params-content">
+                    <!-- Basic Parameters -->
+                    <div class="param-category active" data-category="basic">
+                        <div class="category-title">
+                            <h4>基础参数</h4>
+                            <p>配置策略的基本运行参数</p>
+                        </div>
+                        
+                        <div class="param-group">
+                            <div class="param-item">
+                                <label class="param-label">
+                                    初始资金
+                                    <span class="param-tooltip" title="策略开始运行时的初始资金">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="initialCapital" value="10000" min="100" step="100">
+                                    <span class="param-unit">USDT</span>
+                                </div>
+                                <div class="param-desc">建议设置合理的初始资金</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    仓位大小
+                                    <span class="param-tooltip" title="每次交易使用的资金比例">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="positionSize" value="10" min="1" max="100" step="1">
+                                    <span class="param-unit">%</span>
+                                </div>
+                                <div class="param-desc">每次交易使用总资金的百分比</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    最大持仓数
+                                    <span class="param-tooltip" title="同时持有的最大仓位数量">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="maxPositions" value="5" min="1" max="20" step="1">
+                                    <span class="param-unit">个</span>
+                                </div>
+                                <div class="param-desc">同时持有的最大仓位数量</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    时间周期
+                                    <span class="param-tooltip" title="策略运行的时间周期">ℹ️</span>
+                                </label>
+                                <select class="param-select" id="timeframe">
+                                    <option value="1m">1分钟</option>
+                                    <option value="5m">5分钟</option>
+                                    <option value="15m">15分钟</option>
+                                    <option value="1h" selected>1小时</option>
+                                    <option value="4h">4小时</option>
+                                    <option value="1d">1天</option>
+                                </select>
+                                <div class="param-desc">策略分析和交易的时间周期</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Entry Parameters -->
+                    <div class="param-category" data-category="entry">
+                        <div class="category-title">
+                            <h4>入场参数</h4>
+                            <p>配置策略的入场条件参数</p>
+                        </div>
+                        
+                        <div class="param-group">
+                            <div class="param-item">
+                                <label class="param-label">
+                                    快速均线周期
+                                    <span class="param-tooltip" title="快速移动平均线的计算周期">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="fastMAPeriod" value="12" min="2" max="100" step="1">
+                                    <span class="param-unit">周期</span>
+                                </div>
+                                <div class="param-desc">快速移动平均线的计算周期</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    慢速均线周期
+                                    <span class="param-tooltip" title="慢速移动平均线的计算周期">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="slowMAPeriod" value="26" min="5" max="200" step="1">
+                                    <span class="param-unit">周期</span>
+                                </div>
+                                <div class="param-desc">慢速移动平均线的计算周期</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    入场确认周期
+                                    <span class="param-tooltip" title="确认入场信号所需的K线数量">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="entryConfirmation" value="1" min="1" max="5" step="1">
+                                    <span class="param-unit">根</span>
+                                </div>
+                                <div class="param-desc">确认入场信号所需的K线数量</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Exit Parameters -->
+                    <div class="param-category" data-category="exit">
+                        <div class="category-title">
+                            <h4>出场参数</h4>
+                            <p>配置策略的出场条件参数</p>
+                        </div>
+                        
+                        <div class="param-group">
+                            <div class="param-item">
+                                <label class="param-label">
+                                    止盈百分比
+                                    <span class="param-tooltip" title="达到盈利目标时的止盈百分比">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="takeProfit" value="5" min="0.5" max="50" step="0.1">
+                                    <span class="param-unit">%</span>
+                                </div>
+                                <div class="param-desc">达到盈利目标时的止盈百分比</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    止损百分比
+                                    <span class="param-tooltip" title="达到亏损限制时的止损百分比">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="stopLoss" value="2" min="0.1" max="20" step="0.1">
+                                    <span class="param-unit">%</span>
+                                </div>
+                                <div class="param-desc">达到亏损限制时的止损百分比</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    移动止盈
+                                    <span class="param-tooltip" title="启用移动止盈功能">ℹ️</span>
+                                </label>
+                                <div class="param-toggle">
+                                    <input type="checkbox" class="param-checkbox" id="trailingStop" checked>
+                                    <label class="toggle-label" for="trailingStop"></label>
+                                </div>
+                                <div class="param-desc">启用移动止盈功能，锁定利润</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    最大持仓时间
+                                    <span class="param-tooltip" title="强制平仓前的最大持仓时间">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="maxHoldTime" value="24" min="1" max="168" step="1">
+                                    <span class="param-unit">小时</span>
+                                </div>
+                                <div class="param-desc">强制平仓前的最大持仓时间</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Risk Management -->
+                    <div class="param-category" data-category="risk">
+                        <div class="category-title">
+                            <h4>风险管理</h4>
+                            <p>配置风险控制相关参数</p>
+                        </div>
+                        
+                        <div class="param-group">
+                            <div class="param-item">
+                                <label class="param-label">
+                                    最大回撤限制
+                                    <span class="param-tooltip" title="策略运行期间的最大回撤限制">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="maxDrawdown" value="15" min="5" max="50" step="1">
+                                    <span class="param-unit">%</span>
+                                </div>
+                                <div class="param-desc">策略运行期间的最大回撤限制</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    单日最大亏损
+                                    <span class="param-tooltip" title="单日交易的最大亏损限制">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="dailyLossLimit" value="5" min="1" max="20" step="0.5">
+                                    <span class="param-unit">%</span>
+                                </div>
+                                <div class="param-desc">单日交易的最大亏损限制</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    风险回报比
+                                    <span class="param-tooltip" title="期望的风险回报比例">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="riskRewardRatio" value="2" min="1" max="5" step="0.1">
+                                    <span class="param-unit">:1</span>
+                                </div>
+                                <div class="param-desc">期望的风险回报比例</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    强制止损
+                                    <span class="param-tooltip" title="启用强制止损功能">ℹ️</span>
+                                </label>
+                                <div class="param-toggle">
+                                    <input type="checkbox" class="param-checkbox" id="forceStopLoss" checked>
+                                    <label class="toggle-label" for="forceStopLoss"></label>
+                                </div>
+                                <div class="param-desc">启用强制止损功能，防止过度亏损</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Advanced Parameters -->
+                    <div class="param-category" data-category="advanced">
+                        <div class="category-title">
+                            <h4>高级参数</h4>
+                            <p>高级设置和优化选项</p>
+                        </div>
+                        
+                        <div class="param-group">
+                            <div class="param-item">
+                                <label class="param-label">
+                                    滑点设置
+                                    <span class="param-tooltip" title="交易执行时的滑点设置">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="slippage" value="0.1" min="0" max="1" step="0.01">
+                                    <span class="param-unit">%</span>
+                                </div>
+                                <div class="param-desc">交易执行时的滑点设置</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    手续费率
+                                    <span class="param-tooltip" title="交易所收取的手续费率">ℹ️</span>
+                                </label>
+                                <div class="param-input-group">
+                                    <input type="number" class="param-input" id="commission" value="0.1" min="0" max="1" step="0.01">
+                                    <span class="param-unit">%</span>
+                                </div>
+                                <div class="param-desc">交易所收取的手续费率</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    数据平滑
+                                    <span class="param-tooltip" title="启用数据平滑处理">ℹ️</span>
+                                </label>
+                                <div class="param-toggle">
+                                    <input type="checkbox" class="param-checkbox" id="dataSmoothing">
+                                    <label class="toggle-label" for="dataSmoothing"></label>
+                                </div>
+                                <div class="param-desc">启用数据平滑处理，减少噪音干扰</div>
+                            </div>
+
+                            <div class="param-item">
+                                <label class="param-label">
+                                    优化模式
+                                    <span class="param-tooltip" title="启用参数优化模式">ℹ️</span>
+                                </label>
+                                <div class="param-toggle">
+                                    <input type="checkbox" class="param-checkbox" id="optimizationMode">
+                                    <label class="toggle-label" for="optimizationMode"></label>
+                                </div>
+                                <div class="param-desc">启用参数优化模式，自动寻找最优参数</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Parameter Summary -->
+                <div class="params-summary">
+                    <div class="summary-header">
+                        <h4>参数摘要</h4>
+                        <button class="btn-secondary btn-sm" id="exportParamsBtn">📤 导出配置</button>
+                    </div>
+                    <div class="summary-content" id="paramsSummary">
+                        <!-- Summary will be generated dynamically -->
+                    </div>
+                </div>
+            </main>
+
+            <!-- Right Panel - Quick Actions & Presets -->
+            <aside class="params-actions">
+                <div class="actions-section">
+                    <h4>快速操作</h4>
+                    <div class="action-buttons">
+                        <button class="action-btn" id="resetParamsBtn">🔄 重置默认</button>
+                        <button class="action-btn" id="loadPresetBtn">📂 加载预设</button>
+                        <button class="action-btn" id="savePresetBtn">💾 保存预设</button>
+                        <button class="action-btn" id="validateParamsBtn">✅ 参数验证</button>
+                    </div>
+                </div>
+
+                <div class="actions-section">
+                    <h4>参数预设</h4>
+                    <div class="preset-list">
+                        <div class="preset-item" data-preset="conservative">
+                            <div class="preset-icon">🛡️</div>
+                            <div class="preset-info">
+                                <div class="preset-name">保守型</div>
+                                <div class="preset-desc">低风险，稳定收益</div>
+                            </div>
+                        </div>
+                        <div class="preset-item" data-preset="balanced">
+                            <div class="preset-icon">⚖️</div>
+                            <div class="preset-info">
+                                <div class="preset-name">平衡型</div>
+                                <div class="preset-desc">风险收益平衡</div>
+                            </div>
+                        </div>
+                        <div class="preset-item" data-preset="aggressive">
+                            <div class="preset-icon">🚀</div>
+                            <div class="preset-info">
+                                <div class="preset-name">激进型</div>
+                                <div class="preset-desc">高风险，高收益</div>
+                            </div>
+                        </div>
+                        <div class="preset-item" data-preset="custom">
+                            <div class="preset-icon">⚡</div>
+                            <div class="preset-info">
+                                <div class="preset-name">自定义</div>
+                                <div class="preset-desc">用户自定义配置</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="actions-section">
+                    <h4>风险提示</h4>
+                    <div class="risk-warning">
+                        <div class="warning-level" id="riskLevel">
+                            <span class="level-indicator moderate"></span>
+                            <span>风险等级: 中等</span>
+                        </div>
+                        <div class="warning-text">
+                            当前参数配置存在中等风险，建议适当调整止损参数或降低仓位大小。
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- Preset Modal -->
+    <div class="modal-overlay" id="presetModalOverlay">
+        <div class="preset-modal" id="presetModal">
+            <div class="modal-header">
+                <h3 id="presetModalTitle">保存预设</h3>
+                <button class="modal-close" id="presetModalClose">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="preset-form">
+                    <div class="form-group">
+                        <label>预设名称:</label>
+                        <input type="text" id="presetNameInput" placeholder="输入预设名称">
+                    </div>
+                    <div class="form-group">
+                        <label>预设描述:</label>
+                        <textarea id="presetDescInput" placeholder="输入预设描述"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>预设类型:</label>
+                        <select id="presetTypeInput">
+                            <option value="conservative">保守型</option>
+                            <option value="balanced">平衡型</option>
+                            <option value="aggressive">激进型</option>
+                            <option value="custom">自定义</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="presetCancelBtn">取消</button>
+                <button class="btn-primary" id="presetSaveBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Validation Modal -->
+    <div class="modal-overlay" id="validationModalOverlay">
+        <div class="validation-modal" id="validationModal">
+            <div class="modal-header">
+                <h3>参数验证结果</h3>
+                <button class="modal-close" id="validationModalClose">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="validation-results" id="validationResults">
+                    <!-- Validation results will be inserted here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary" id="validationOkBtn">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Strategy Parameters Configuration JavaScript
+        class StrategyParameters {
+            constructor() {
+                this.currentCategory = 'basic';
+                this.parameters = {};
+                this.presets = this.loadPresets();
+                this.validationResults = [];
+                
+                this.initializeParameters();
+                this.initializeEventListeners();
+                this.updateParameterSummary();
+                this.updateRiskAssessment();
+            }
+
+            initializeParameters() {
+                // Load strategy info from session storage
+                const strategyName = sessionStorage.getItem('strategyName') || '新策略';
+                const strategyMode = sessionStorage.getItem('strategyMode') || 'spot';
+                const leverage = sessionStorage.getItem('contractLeverage') || '无杠杆';
+                
+                document.getElementById('strategyName').textContent = strategyName;
+                document.getElementById('tradingMode').textContent = strategyMode === 'contract' ? '合约交易' : '现货交易';
+                document.getElementById('leverageInfo').textContent = strategyMode === 'contract' ? leverage + 'x' : '无杠杆';
+                
+                // Set default parameters
+                this.parameters = {
+                    basic: {
+                        initialCapital: 10000,
+                        positionSize: 10,
+                        maxPositions: 5,
+                        timeframe: '1h'
+                    },
+                    entry: {
+                        fastMAPeriod: 12,
+                        slowMAPeriod: 26,
+                        entryConfirmation: 1
+                    },
+                    exit: {
+                        takeProfit: 5,
+                        stopLoss: 2,
+                        trailingStop: true,
+                        maxHoldTime: 24
+                    },
+                    risk: {
+                        maxDrawdown: 15,
+                        dailyLossLimit: 5,
+                        riskRewardRatio: 2,
+                        forceStopLoss: true
+                    },
+                    advanced: {
+                        slippage: 0.1,
+                        commission: 0.1,
+                        dataSmoothing: false,
+                        optimizationMode: false
+                    }
+                };
+                
+                this.loadParametersToForm();
+            }
+
+            initializeEventListeners() {
+                // Category navigation
+                document.querySelectorAll('.category-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        this.switchCategory(item.dataset.category);
+                    });
+                });
+
+                // Parameter inputs
+                document.querySelectorAll('.param-input, .param-select, .param-checkbox').forEach(input => {
+                    input.addEventListener('change', () => {
+                        this.updateParameter(input.id, input.value, input.type === 'checkbox' ? input.checked : input.value);
+                        this.updateParameterSummary();
+                        this.updateRiskAssessment();
+                    });
+                });
+
+                // Quick actions
+                document.getElementById('resetParamsBtn').addEventListener('click', () => this.resetParameters());
+                document.getElementById('loadPresetBtn').addEventListener('click', () => this.showPresetLoader());
+                document.getElementById('savePresetBtn').addEventListener('click', () => this.showPresetSaver());
+                document.getElementById('validateParamsBtn').addEventListener('click', () => this.validateParameters());
+                document.getElementById('exportParamsBtn').addEventListener('click', () => this.exportParameters());
+
+                // Preset items
+                document.querySelectorAll('.preset-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        this.loadPreset(item.dataset.preset);
+                    });
+                });
+
+                // Modal controls
+                document.getElementById('presetModalClose').addEventListener('click', () => this.closePresetModal());
+                document.getElementById('presetCancelBtn').addEventListener('click', () => this.closePresetModal());
+                document.getElementById('presetSaveBtn').addEventListener('click', () => this.savePreset());
+                document.getElementById('validationModalClose').addEventListener('click', () => this.closeValidationModal());
+                document.getElementById('validationOkBtn').addEventListener('click', () => this.closeValidationModal());
+
+                // Navigation
+                document.getElementById('saveConfigBtn').addEventListener('click', () => this.saveConfiguration());
+                document.getElementById('nextStepBtn').addEventListener('click', () => this.proceedToBacktest());
+
+                // Modal overlay clicks
+                document.getElementById('presetModalOverlay').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('presetModalOverlay')) {
+                        this.closePresetModal();
+                    }
+                });
+
+                document.getElementById('validationModalOverlay').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('validationModalOverlay')) {
+                        this.closeValidationModal();
+                    }
+                });
+            }
+
+            switchCategory(category) {
+                this.currentCategory = category;
+                
+                // Update sidebar
+                document.querySelectorAll('.category-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                document.querySelector(`[data-category="${category}"].category-item`).classList.add('active');
+
+                // Update content
+                document.querySelectorAll('.param-category').forEach(cat => {
+                    cat.classList.remove('active');
+                });
+                document.querySelector(`[data-category="${category}"].param-category`).classList.add('active');
+            }
+
+            updateParameter(paramId, value, actualValue) {
+                // Find which category this parameter belongs to
+                for (const [category, params] of Object.entries(this.parameters)) {
+                    if (params.hasOwnProperty(paramId)) {
+                        this.parameters[category][paramId] = actualValue;
+                        break;
+                    }
+                }
+            }
+
+            loadParametersToForm() {
+                // Load parameters into form inputs
+                for (const [category, params] of Object.entries(this.parameters)) {
+                    for (const [paramId, value] of Object.entries(params)) {
+                        const input = document.getElementById(paramId);
+                        if (input) {
+                            if (input.type === 'checkbox') {
+                                input.checked = value;
+                            } else {
+                                input.value = value;
+                            }
+                        }
+                    }
+                }
+            }
+
+            updateParameterSummary() {
+                const summaryContainer = document.getElementById('paramsSummary');
+                
+                let summaryHTML = '';
+                for (const [category, params] of Object.entries(this.parameters)) {
+                    summaryHTML += `<div class="summary-category">`;
+                    summaryHTML += `<h5>${this.getCategoryName(category)}</h5>`;
+                    summaryHTML += `<div class="summary-params">`;
+                    
+                    for (const [paramId, value] of Object.entries(params)) {
+                        const paramName = this.getParameterName(paramId);
+                        const displayValue = this.formatParameterValue(paramId, value);
+                        summaryHTML += `<div class="summary-param">`;
+                        summaryHTML += `<span class="param-name">${paramName}:</span>`;
+                        summaryHTML += `<span class="param-value">${displayValue}</span>`;
+                        summaryHTML += `</div>`;
+                    }
+                    
+                    summaryHTML += `</div></div>`;
+                }
+                
+                summaryContainer.innerHTML = summaryHTML;
+            }
+
+            getCategoryName(category) {
+                const names = {
+                    basic: '基础参数',
+                    entry: '入场参数',
+                    exit: '出场参数',
+                    risk: '风险管理',
+                    advanced: '高级参数'
+                };
+                return names[category] || category;
+            }
+
+            getParameterName(paramId) {
+                const names = {
+                    initialCapital: '初始资金',
+                    positionSize: '仓位大小',
+                    maxPositions: '最大持仓',
+                    timeframe: '时间周期',
+                    fastMAPeriod: '快速均线',
+                    slowMAPeriod: '慢速均线',
+                    entryConfirmation: '入场确认',
+                    takeProfit: '止盈',
+                    stopLoss: '止损',
+                    trailingStop: '移动止盈',
+                    maxHoldTime: '最大持仓时间',
+                    maxDrawdown: '最大回撤',
+                    dailyLossLimit: '单日亏损限制',
+                    riskRewardRatio: '风险回报比',
+                    forceStopLoss: '强制止损',
+                    slippage: '滑点',
+                    commission: '手续费',
+                    dataSmoothing: '数据平滑',
+                    optimizationMode: '优化模式'
+                };
+                return names[paramId] || paramId;
+            }
+
+            formatParameterValue(paramId, value) {
+                if (typeof value === 'boolean') {
+                    return value ? '开启' : '关闭';
+                }
+                
+                const units = {
+                    initialCapital: 'USDT',
+                    positionSize: '%',
+                    maxPositions: '个',
+                    fastMAPeriod: '周期',
+                    slowMAPeriod: '周期',
+                    entryConfirmation: '根',
+                    takeProfit: '%',
+                    stopLoss: '%',
+                    maxHoldTime: '小时',
+                    maxDrawdown: '%',
+                    dailyLossLimit: '%',
+                    riskRewardRatio: ':1',
+                    slippage: '%',
+                    commission: '%'
+                };
+                
+                const unit = units[paramId];
+                if (paramId === 'timeframe') {
+                    const timeframeNames = {
+                        '1m': '1分钟',
+                        '5m': '5分钟',
+                        '15m': '15分钟',
+                        '1h': '1小时',
+                        '4h': '4小时',
+                        '1d': '1天'
+                    };
+                    return timeframeNames[value] || value;
+                }
+                
+                return unit ? `${value}${unit}` : value;
+            }
+
+            updateRiskAssessment() {
+                const riskLevel = this.calculateRiskLevel();
+                const riskLevelElement = document.getElementById('riskLevel');
+                const warningText = document.querySelector('.warning-text');
+                
+                // Update risk indicator
+                riskLevelElement.innerHTML = `
+                    <span class="level-indicator ${riskLevel.level}"></span>
+                    <span>风险等级: ${riskLevel.name}</span>
+                `;
+                
+                // Update warning text
+                warningText.textContent = riskLevel.description;
+            }
+
+            calculateRiskLevel() {
+                const params = this.parameters;
+                let riskScore = 0;
+                
+                // Calculate risk based on various parameters
+                if (params.basic.positionSize > 20) riskScore += 3;
+                else if (params.basic.positionSize > 10) riskScore += 2;
+                else if (params.basic.positionSize > 5) riskScore += 1;
+                
+                if (params.exit.stopLoss > 5) riskScore += 2;
+                else if (params.exit.stopLoss > 3) riskScore += 1;
+                
+                if (params.risk.maxDrawdown > 20) riskScore += 2;
+                else if (params.risk.maxDrawdown > 15) riskScore += 1;
+                
+                if (params.risk.dailyLossLimit > 8) riskScore += 2;
+                else if (params.risk.dailyLossLimit > 5) riskScore += 1;
+                
+                // Determine risk level
+                if (riskScore >= 7) {
+                    return {
+                        level: 'high',
+                        name: '高',
+                        description: '当前参数配置风险较高，建议降低仓位大小、收紧止损参数，并加强风险控制。'
+                    };
+                } else if (riskScore >= 4) {
+                    return {
+                        level: 'moderate',
+                        name: '中等',
+                        description: '当前参数配置存在中等风险，建议适当调整止损参数或降低仓位大小。'
+                    };
+                } else {
+                    return {
+                        level: 'low',
+                        name: '低',
+                        description: '当前参数配置风险较低，适合稳健型投资者。'
+                    };
+                }
+            }
+
+            resetParameters() {
+                if (confirm('确定要重置所有参数到默认值吗？')) {
+                    this.initializeParameters();
+                    this.updateParameterSummary();
+                    this.updateRiskAssessment();
+                    this.showNotification('参数已重置到默认值', 'success');
+                }
+            }
+
+            loadPreset(presetType) {
+                const presets = {
+                    conservative: {
+                        basic: { initialCapital: 10000, positionSize: 5, maxPositions: 3, timeframe: '4h' },
+                        entry: { fastMAPeriod: 20, slowMAPeriod: 50, entryConfirmation: 2 },
+                        exit: { takeProfit: 3, stopLoss: 1, trailingStop: true, maxHoldTime: 48 },
+                        risk: { maxDrawdown: 10, dailyLossLimit: 2, riskRewardRatio: 3, forceStopLoss: true },
+                        advanced: { slippage: 0.05, commission: 0.05, dataSmoothing: true, optimizationMode: false }
+                    },
+                    balanced: {
+                        basic: { initialCapital: 10000, positionSize: 10, maxPositions: 5, timeframe: '1h' },
+                        entry: { fastMAPeriod: 12, slowMAPeriod: 26, entryConfirmation: 1 },
+                        exit: { takeProfit: 5, stopLoss: 2, trailingStop: true, maxHoldTime: 24 },
+                        risk: { maxDrawdown: 15, dailyLossLimit: 5, riskRewardRatio: 2, forceStopLoss: true },
+                        advanced: { slippage: 0.1, commission: 0.1, dataSmoothing: false, optimizationMode: false }
+                    },
+                    aggressive: {
+                        basic: { initialCapital: 10000, positionSize: 20, maxPositions: 8, timeframe: '15m' },
+                        entry: { fastMAPeriod: 8, slowMAPeriod: 21, entryConfirmation: 1 },
+                        exit: { takeProfit: 8, stopLoss: 3, trailingStop: true, maxHoldTime: 12 },
+                        risk: { maxDrawdown: 25, dailyLossLimit: 8, riskRewardRatio: 2.5, forceStopLoss: false },
+                        advanced: { slippage: 0.2, commission: 0.15, dataSmoothing: false, optimizationMode: true }
+                    }
+                };
+
+                const preset = presets[presetType];
+                if (preset) {
+                    this.parameters = JSON.parse(JSON.stringify(preset));
+                    this.loadParametersToForm();
+                    this.updateParameterSummary();
+                    this.updateRiskAssessment();
+                    this.showNotification(`已加载${this.getPresetName(presetType)}预设`, 'success');
+                }
+            }
+
+            getPresetName(presetType) {
+                const names = {
+                    conservative: '保守型',
+                    balanced: '平衡型',
+                    aggressive: '激进型',
+                    custom: '自定义'
+                };
+                return names[presetType] || presetType;
+            }
+
+            showPresetSaver() {
+                document.getElementById('presetModalTitle').textContent = '保存预设';
+                document.getElementById('presetNameInput').value = '';
+                document.getElementById('presetDescInput').value = '';
+                document.getElementById('presetTypeInput').value = 'custom';
+                document.getElementById('presetModalOverlay').style.display = 'block';
+            }
+
+            showPresetLoader() {
+                // Show available presets
+                this.showNotification('预设加载功能开发中...', 'info');
+            }
+
+            savePreset() {
+                const name = document.getElementById('presetNameInput').value.trim();
+                const description = document.getElementById('presetDescInput').value.trim();
+                const type = document.getElementById('presetTypeInput').value;
+
+                if (!name) {
+                    this.showNotification('请输入预设名称', 'warning');
+                    return;
+                }
+
+                const preset = {
+                    name,
+                    description,
+                    type,
+                    parameters: JSON.parse(JSON.stringify(this.parameters)),
+                    createdAt: Date.now()
+                };
+
+                this.presets.push(preset);
+                this.savePresets();
+                this.closePresetModal();
+                this.showNotification('预设已保存', 'success');
+            }
+
+            validateParameters() {
+                this.validationResults = [];
+                
+                // Basic validation
+                if (this.parameters.basic.initialCapital < 100) {
+                    this.validationResults.push({ type: 'error', message: '初始资金不能少于100 USDT' });
+                }
+                
+                if (this.parameters.basic.positionSize > 50) {
+                    this.validationResults.push({ type: 'warning', message: '仓位大小超过50%，风险较高' });
+                }
+                
+                if (this.parameters.entry.fastMAPeriod >= this.parameters.entry.slowMAPeriod) {
+                    this.validationResults.push({ type: 'error', message: '快速均线周期必须小于慢速均线周期' });
+                }
+                
+                if (this.parameters.exit.takeProfit <= this.parameters.exit.stopLoss) {
+                    this.validationResults.push({ type: 'warning', message: '止盈百分比应大于止损百分比' });
+                }
+                
+                if (this.parameters.risk.maxDrawdown > 30) {
+                    this.validationResults.push({ type: 'warning', message: '最大回撤限制超过30%，风险较高' });
+                }
+
+                this.showValidationResults();
+            }
+
+            showValidationResults() {
+                const resultsContainer = document.getElementById('validationResults');
+                
+                if (this.validationResults.length === 0) {
+                    resultsContainer.innerHTML = '<div class="validation-success">✅ 所有参数验证通过！</div>';
+                } else {
+                    let html = '';
+                    this.validationResults.forEach(result => {
+                        const icon = result.type === 'error' ? '❌' : '⚠️';
+                        const className = result.type === 'error' ? 'validation-error' : 'validation-warning';
+                        html += `<div class="validation-item ${className}">${icon} ${result.message}</div>`;
+                    });
+                    resultsContainer.innerHTML = html;
+                }
+                
+                document.getElementById('validationModalOverlay').style.display = 'block';
+            }
+
+            exportParameters() {
+                const exportData = {
+                    strategyName: document.getElementById('strategyName').textContent,
+                    parameters: this.parameters,
+                    exportTime: new Date().toISOString(),
+                    version: '1.0'
+                };
+                
+                const dataStr = JSON.stringify(exportData, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `strategy-parameters-${Date.now()}.json`;
+                link.click();
+                
+                URL.revokeObjectURL(url);
+                this.showNotification('参数配置已导出', 'success');
+            }
+
+            saveConfiguration() {
+                const configData = {
+                    parameters: this.parameters,
+                    timestamp: Date.now(),
+                    strategyName: document.getElementById('strategyName').textContent
+                };
+                
+                sessionStorage.setItem('strategyParameters', JSON.stringify(configData));
+                this.showNotification('参数配置已保存', 'success');
+            }
+
+            proceedToBacktest() {
+                this.saveConfiguration();
+                
+                // Validate parameters before proceeding
+                this.validateParameters();
+                if (this.validationResults.some(result => result.type === 'error')) {
+                    this.showNotification('请先修正参数错误', 'error');
+                    return;
+                }
+                
+                window.location.href = 'strategy-backtest.html';
+            }
+
+            loadPresets() {
+                const saved = localStorage.getItem('strategyPresets');
+                return saved ? JSON.parse(saved) : [];
+            }
+
+            savePresets() {
+                localStorage.setItem('strategyPresets', JSON.stringify(this.presets));
+            }
+
+            closePresetModal() {
+                document.getElementById('presetModalOverlay').style.display = 'none';
+            }
+
+            closeValidationModal() {
+                document.getElementById('validationModalOverlay').style.display = 'none';
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = `notification notification-${type}`;
+                notification.textContent = message;
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    padding: 12px 20px;
+                    border-radius: 8px;
+                    color: white;
+                    font-weight: 500;
+                    z-index: 10000;
+                    transition: all 0.3s ease;
+                    transform: translateX(100%);
+                `;
+                
+                const colors = {
+                    success: '#10b981',
+                    warning: '#f59e0b',
+                    error: '#ef4444',
+                    info: '#06b6d4'
+                };
+                
+                notification.style.backgroundColor = colors[type] || colors.info;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(0)';
+                }, 100);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(100%)';
+                    setTimeout(() => notification.remove(), 300);
+                }, 3000);
+            }
+        }
+
+        // Initialize the parameters page
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Initializing Strategy Parameters Configuration...');
+            const parameters = new StrategyParameters();
+            
+            // Store instance for global access
+            window.strategyParameters = parameters;
+        });
+    </script>
+</body>
+</html>

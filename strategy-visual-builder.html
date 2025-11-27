@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>可视化策略构建器 - 策略交易中心</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <script>
+    try {
+      (function(){
+        var RealWS = window.WebSocket;
+        window.WebSocket = function(url, protocols){
+          try {
+            var u = String(url||'');
+            if (u.includes('5173') || u.includes('vite')) {
+              return { close:function(){}, addEventListener:function(){}, removeEventListener:function(){}, send:function(){}, readyState:3 };
+            }
+          } catch(_){}
+          return new RealWS(url, protocols);
+        };
+        window.__vite__ = { disableHMR: true };
+        var origError = console.error;
+        console.error = function(){
+          try {
+            var msg = Array.prototype.slice.call(arguments).map(function(a){ return String(a); }).join(' ');
+            if (msg.includes('t3.ziniao.com') || msg.includes('contentScript.bundle.js')) return;
+          } catch(_){}
+          return origError.apply(console, arguments);
+        };
+      })();
+    } catch(_){}
+    </script>
+    <div class="visual-builder-container">
+        <!-- Header -->
+        <header class="builder-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <button class="btn-back" onclick="window.location.href='strategy-creation.html'">
+                        ← 返回
+                    </button>
+                    <h1 class="builder-title">可视化策略构建器</h1>
+                </div>
+                <div class="header-actions">
+                    <button class="btn-secondary" id="saveDraftBtn">💾 保存草稿</button>
+                    <button class="btn-primary" id="nextStepBtn">保存策略</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Builder Workspace -->
+        <div class="builder-workspace">
+            <!-- Components Panel -->
+            <aside class="components-panel">
+                <div class="panel-header">
+                    <h3>🧩 策略组件</h3>
+                </div>
+                <div class="components-list">
+                    <!-- Entry Conditions -->
+                    <div class="component-category">
+                        <div class="category-header">
+                            <span class="category-icon">📈</span>
+                            <span class="category-title">入场条件</span>
+                            <button class="category-toggle">▼</button>
+                        </div>
+                        <div class="component-items">
+                            <div class="component-item" draggable="true" data-type="price-condition">
+                                <div class="component-icon">💰</div>
+                                <div class="component-info">
+                                    <div class="component-name">价格条件</div>
+                                    <div class="component-desc">价格突破、支撑阻力</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="indicator-crossover">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">指标交叉</div>
+                                    <div class="component-desc">均线交叉、MACD金叉</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="volume-spike">
+                                <div class="component-icon">📈</div>
+                                <div class="component-info">
+                                    <div class="component-name">成交量突增</div>
+                                    <div class="component-desc">成交量异常放大</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Exit Conditions -->
+                    <div class="component-category">
+                        <div class="category-header">
+                            <span class="category-icon">📉</span>
+                            <span class="category-title">出场条件</span>
+                            <button class="category-toggle">▼</button>
+                        </div>
+                        <div class="component-items">
+                            <div class="component-item" draggable="true" data-type="take-profit">
+                                <div class="component-icon">🎯</div>
+                                <div class="component-info">
+                                    <div class="component-name">止盈</div>
+                                    <div class="component-desc">达到目标价格</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="stop-loss">
+                                <div class="component-icon">🛑</div>
+                                <div class="component-info">
+                                    <div class="component-name">止损</div>
+                                    <div class="component-desc">控制最大亏损</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="time-exit">
+                                <div class="component-icon">⏰</div>
+                                <div class="component-info">
+                                    <div class="component-name">时间出场</div>
+                                    <div class="component-desc">持仓时间限制</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Risk Management -->
+                    <div class="component-category">
+                        <div class="category-header">
+                            <span class="category-icon">🛡️</span>
+                            <span class="category-title">风险管理</span>
+                            <button class="category-toggle">▼</button>
+                        </div>
+                        <div class="component-items">
+                            <div class="component-item" draggable="true" data-type="position-size">
+                                <div class="component-icon">⚖️</div>
+                                <div class="component-info">
+                                    <div class="component-name">仓位大小</div>
+                                    <div class="component-desc">资金分配比例</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="max-drawdown">
+                                <div class="component-icon">📉</div>
+                                <div class="component-info">
+                                    <div class="component-name">最大回撤</div>
+                                    <div class="component-desc">回撤控制</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="atr-stop">
+                                <div class="component-icon">📏</div>
+                                <div class="component-info">
+                                    <div class="component-name">ATR止损</div>
+                                    <div class="component-desc">波动率动态止损</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="risk-reward">
+                                <div class="component-icon">⚖️</div>
+                                <div class="component-info">
+                                    <div class="component-name">风险回报比</div>
+                                    <div class="component-desc">目标风险回报</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="scaled-entry">
+                                <div class="component-icon">📈</div>
+                                <div class="component-info">
+                                    <div class="component-name">分批建仓</div>
+                                    <div class="component-desc">多次入场规则</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Technical Indicators -->
+                    <div class="component-category">
+                        <div class="category-header">
+                            <span class="category-icon">📈</span>
+                            <span class="category-title">技术指标</span>
+                            <button class="category-toggle">▼</button>
+                        </div>
+                        <div class="component-items">
+                            <div class="component-item" draggable="true" data-type="moving-average">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">移动平均线</div>
+                                    <div class="component-desc">MA/EMA/SMA</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="rsi">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">RSI</div>
+                                    <div class="component-desc">相对强弱指标</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="macd">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">MACD</div>
+                                    <div class="component-desc">指数平滑异同移动平均</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="bollinger-band">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">布林带</div>
+                                    <div class="component-desc">上/下轨触及或突破</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="kdj">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">KDJ</div>
+                                    <div class="component-desc">金叉/死叉</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="adx">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">ADX</div>
+                                    <div class="component-desc">趋势强度阈值</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="obv">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">OBV</div>
+                                    <div class="component-desc">能量潮方向</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="ema-crossover">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">EMA交叉</div>
+                                    <div class="component-desc">指数均线交叉</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="bb-middle">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">布林中轨回归</div>
+                                    <div class="component-desc">回归/穿越中轨</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="atr-filter">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">ATR过滤</div>
+                                    <div class="component-desc">波动率阈值筛选</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="cci">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">CCI</div>
+                                    <div class="component-desc">顺势/逆势阈值</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="williams-r">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">Williams %R</div>
+                                    <div class="component-desc">超买/超卖阈值</div>
+                                </div>
+                            </div>
+                            <div class="component-item" draggable="true" data-type="ichimoku">
+                                <div class="component-icon">📊</div>
+                                <div class="component-info">
+                                    <div class="component-name">Ichimoku云</div>
+                                    <div class="component-desc">云层/天基线信号</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Canvas Area -->
+            <main class="canvas-area">
+                <div class="canvas-header">
+                    <div class="canvas-toolbar">
+                        <button class="toolbar-btn" id="zoomInBtn" title="放大">🔍+</button>
+                        <button class="toolbar-btn" id="zoomOutBtn" title="缩小">🔍-</button>
+                        <button class="toolbar-btn" id="fitToScreenBtn" title="适应屏幕">🖥️</button>
+                        <div class="toolbar-separator"></div>
+                        <button class="toolbar-btn" id="undoBtn" title="撤销">↶</button>
+                        <button class="toolbar-btn" id="redoBtn" title="重做">↷</button>
+                        <div class="toolbar-separator"></div>
+                        <button class="toolbar-btn" id="clearCanvasBtn" title="清空画布">🗑️</button>
+                    </div>
+                    <div class="canvas-info">
+                        <span class="component-count">组件数量: <span id="componentCount">0</span></span>
+                        <span class="strategy-name">策略名称: 
+                            <input type="text" id="currentStrategyName" value="新策略" 
+                                   style="background: rgba(255, 255, 255, 0.9); border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 8px; font-size: 12px; width: 140px; transition: all 0.2s ease; color: #374151;"
+                                   onchange="updateStrategyName(this.value)" 
+                                   onkeypress="if(event.key==='Enter') this.blur()"
+                                   onfocus="this.style.borderColor='#3b82f6'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.1)'; this.style.background='white';"
+                                   onblur="this.style.borderColor='#d1d5db'; this.style.boxShadow='none'; this.style.background='rgba(255, 255, 255, 0.9)';">
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="canvas-container" id="strategyCanvas">
+                    <div class="canvas-grid"></div>
+                    <div class="drop-zone" id="dropZone">
+                        <div class="drop-zone-placeholder">
+                            <div class="placeholder-icon">🎨</div>
+                            <h3>拖拽组件到这里开始构建策略</h3>
+                            <p>从左侧组件面板拖拽策略组件到此处，连接它们来创建完整的交易策略</p>
+                            <div class="placeholder-tips">
+                                <div class="tip">💡 提示：先添加入场条件，再添加出场条件</div>
+                                <div class="tip">💡 提示：风险管理组件可以帮助控制回撤</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Properties Panel -->
+        <aside class="properties-panel" id="propertiesPanel">
+            <div class="panel-header">
+                <h3>⚙️ 属性设置</h3>
+                <button class="close-panel-btn" id="closePropertiesBtn">✕</button>
+            </div>
+            <div class="properties-content" id="propertiesContent">
+                <div class="no-selection">
+                    <div class="no-selection-icon">📋</div>
+                    <p>选择一个组件来编辑其属性</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Strategy Preview Panel -->
+        <div class="strategy-preview-panel" id="strategyPreviewPanel">
+            <div class="panel-header">
+                <h3>👁️ 策略预览</h3>
+                <button class="toggle-preview-btn" id="togglePreviewBtn">👁️</button>
+            </div>
+            <div class="preview-content">
+                <div class="preview-strategy-name">策略名称: 
+                    <input type="text" id="previewStrategyName" value="新策略" 
+                           style="background: rgba(255, 255, 255, 0.9); border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 8px; font-size: 12px; width: 140px; transition: all 0.2s ease; color: #374151;"
+                           onchange="updateStrategyName(this.value)" 
+                           onkeypress="if(event.key==='Enter') this.blur()"
+                           onfocus="this.style.borderColor='#3b82f6'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.1)'; this.style.background='white';"
+                           onblur="this.style.borderColor='#d1d5db'; this.style.boxShadow='none'; this.style.background='rgba(255, 255, 255, 0.9)';"
+                           title="点击编辑策略名称">
+                </div>
+                <div class="preview-components">
+                    <div class="preview-section">
+                        <h4>入场条件</h4>
+                        <div id="previewEntryConditions" class="preview-conditions"></div>
+                    </div>
+                    <div class="preview-section">
+                        <h4>出场条件</h4>
+                        <div id="previewExitConditions" class="preview-conditions"></div>
+                    </div>
+                    <div class="preview-section">
+                        <h4>风险管理</h4>
+                        <div id="previewRiskManagement" class="preview-conditions"></div>
+                    </div>
+                </div>
+                <div class="preview-actions">
+                    <button class="btn-primary" id="testStrategyBtn" style="display:none;">🧪 测试策略</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Component Configuration Modal -->
+    <div class="modal-overlay" id="componentModalOverlay">
+        <div class="component-modal" id="componentModal">
+            <div class="modal-header">
+                <h3 id="modalTitle">组件配置</h3>
+                <button class="modal-close" id="modalCloseBtn">✕</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Dynamic content will be inserted here -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="modalCancelBtn">取消</button>
+                <button class="btn-primary" id="modalSaveBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    
+    <script>
+        // Visual Strategy Builder JavaScript
+        class VisualStrategyBuilder {
+            constructor() {
+                this.components = [];
+                this.connections = [];
+                this.selectedComponent = null;
+                this.draggedComponent = null;
+                this.dragOffset = { x: 0, y: 0 };
+                this.zoom = 1;
+                this.pan = { x: 0, y: 0 };
+                this.undoStack = [];
+                this.redoStack = [];
+                
+                this.initializeBuilder();
+            }
+
+            initializeBuilder() {
+                this.setupEventListeners();
+                this.setupDragAndDrop();
+                this.setupCanvasInteractions();
+                this.loadStrategyFromSession();
+            }
+
+            setupEventListeners() {
+                // Toolbar buttons
+                document.getElementById('zoomInBtn').addEventListener('click', () => this.zoomIn());
+                document.getElementById('zoomOutBtn').addEventListener('click', () => this.zoomOut());
+                document.getElementById('fitToScreenBtn').addEventListener('click', () => this.fitToScreen());
+                document.getElementById('undoBtn').addEventListener('click', () => this.undo());
+                document.getElementById('redoBtn').addEventListener('click', () => this.redo());
+                document.getElementById('clearCanvasBtn').addEventListener('click', () => this.clearCanvas());
+                
+                // Navigation buttons
+                document.getElementById('saveDraftBtn').addEventListener('click', () => this.saveDraft());
+                document.getElementById('nextStepBtn').addEventListener('click', () => this.saveStrategy());
+                
+                // Panel controls
+                document.getElementById('closePropertiesBtn').addEventListener('click', () => this.closePropertiesPanel());
+                document.getElementById('togglePreviewBtn').addEventListener('click', () => this.togglePreviewPanel());
+                
+                // Modal controls
+                document.getElementById('modalCloseBtn').addEventListener('click', () => this.closeModal());
+                document.getElementById('modalCancelBtn').addEventListener('click', () => this.closeModal());
+                document.getElementById('modalSaveBtn').addEventListener('click', () => this.saveModalConfig());
+                document.getElementById('componentModalOverlay').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('componentModalOverlay')) {
+                        this.closeModal();
+                    }
+                });
+
+                // Category toggles
+                document.querySelectorAll('.category-toggle').forEach(toggle => {
+                    toggle.addEventListener('click', (e) => this.toggleCategory(e.target));
+                });
+
+                // Test strategy button
+                const tst = document.getElementById('testStrategyBtn');
+                if (tst) tst.addEventListener('click', () => this.testStrategy());
+            }
+
+            setupDragAndDrop() {
+                const componentItems = document.querySelectorAll('.component-item');
+                const canvas = document.getElementById('strategyCanvas');
+                const dropZone = document.getElementById('dropZone');
+
+                componentItems.forEach(item => {
+                    item.addEventListener('dragstart', (e) => {
+                        this.draggedComponent = {
+                            type: item.dataset.type,
+                            name: item.querySelector('.component-name').textContent,
+                            icon: item.querySelector('.component-icon').textContent
+                        };
+                        
+                        // Create drag preview
+                        const preview = item.cloneNode(true);
+                        preview.style.position = 'absolute';
+                        preview.style.pointerEvents = 'none';
+                        preview.style.opacity = '0.7';
+                        preview.style.transform = 'scale(0.8)';
+                        document.body.appendChild(preview);
+                        
+                        e.dataTransfer.setDragImage(preview, 20, 20);
+                        setTimeout(() => preview.remove(), 0);
+                    });
+                });
+
+                canvas.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    canvas.classList.add('drag-over');
+                });
+
+                canvas.addEventListener('dragleave', (e) => {
+                    if (!canvas.contains(e.relatedTarget)) {
+                        canvas.classList.remove('drag-over');
+                    }
+                });
+
+                canvas.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    canvas.classList.remove('drag-over');
+                    
+                    if (this.draggedComponent) {
+                        const rect = canvas.getBoundingClientRect();
+                        const x = (e.clientX - rect.left) / this.zoom - this.pan.x;
+                        const y = (e.clientY - rect.top) / this.zoom - this.pan.y;
+                        
+                        this.addComponent(x, y);
+                        this.draggedComponent = null;
+                    }
+                });
+            }
+
+            setupCanvasInteractions() {
+                const canvas = document.getElementById('strategyCanvas');
+                let isPanning = false;
+                let startPan = { x: 0, y: 0 };
+
+                canvas.addEventListener('mousedown', (e) => {
+                    if (e.target === canvas || e.target.classList.contains('canvas-grid')) {
+                        isPanning = true;
+                        startPan = { x: e.clientX - this.pan.x, y: e.clientY - this.pan.y };
+                        canvas.style.cursor = 'grabbing';
+                    }
+                });
+
+                canvas.addEventListener('mousemove', (e) => {
+                    if (isPanning) {
+                        this.pan.x = e.clientX - startPan.x;
+                        this.pan.y = e.clientY - startPan.y;
+                        this.updateCanvasTransform();
+                    }
+                });
+
+                canvas.addEventListener('mouseup', () => {
+                    isPanning = false;
+                    canvas.style.cursor = 'default';
+                });
+
+                canvas.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+                    this.zoom *= delta;
+                    this.zoom = Math.max(0.1, Math.min(3, this.zoom));
+                    this.updateCanvasTransform();
+                });
+            }
+
+            addComponent(x, y) {
+                if (!this.draggedComponent) return;
+
+                const component = {
+                    id: 'comp_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                    type: this.draggedComponent.type,
+                    name: this.draggedComponent.name,
+                    icon: this.draggedComponent.icon,
+                    x: x,
+                    y: y,
+                    width: 200,
+                    height: 120,
+                    config: this.getDefaultConfig(this.draggedComponent.type),
+                    connections: { inputs: [], outputs: [] }
+                };
+
+                this.components.push(component);
+                this.renderComponent(component);
+                this.updateComponentCount();
+                this.updatePreview();
+                this.saveToUndoStack();
+                
+                // Hide placeholder if this is the first component
+                if (this.components.length === 1) {
+                    document.getElementById('dropZone').style.display = 'none';
+                }
+            }
+
+            getDefaultConfig(type) {
+                const configs = {
+                    'price-condition': {
+                        condition: 'above',
+                        price: 100,
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    },
+                    'indicator-crossover': {
+                        fastPeriod: 12,
+                        slowPeriod: 26,
+                        timeframe: '1h',
+                        direction: 'cross-above',
+                        zone: 'long-open'
+                    },
+                    'take-profit': {
+                        profitPercent: 5,
+                        trailing: false,
+                        zone: 'long-close'
+                    },
+                    'stop-loss': {
+                        lossPercent: 2,
+                        trailing: true,
+                        zone: 'long-close'
+                    },
+                    'position-size': {
+                        sizePercent: 10,
+                        maxPositions: 5
+                    },
+                    'volume-spike': {
+                        threshold: 2.0,
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    },
+                    'moving-average': {
+                        fast: 9,
+                        slow: 21,
+                        timeframe: '1h',
+                        direction: 'cross-above',
+                        zone: 'long-open'
+                    },
+                    'rsi': {
+                        period: 14,
+                        threshold: 50,
+                        op: 'gt',
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    },
+                    'macd': {
+                        fast: 12,
+                        slow: 26,
+                        signal: 9,
+                        mode: 'signal',
+                        direction: 'bull',
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    },
+                    'time-exit': {
+                        holdHours: 24,
+                        zone: 'long-close'
+                    },
+                    'max-drawdown': {
+                        drawdownPercent: 10
+                    },
+                    'atr-stop': {
+                        period: 14,
+                        multiplier: 2,
+                        zone: 'long-close'
+                    },
+                    'risk-reward': {
+                        target: 2.0
+                    },
+                    'scaled-entry': {
+                        parts: 3,
+                        spacingPercent: 1.0
+                    },
+                    'bollinger-band': {
+                        period: 20,
+                        multiplier: 2,
+                        mode: 'touch',
+                        side: 'upper',
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    },
+                    'kdj': {
+                        k: 9,
+                        d: 3,
+                        j: 3,
+                        direction: 'gold',
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    },
+                    'adx': {
+                        period: 14,
+                        threshold: 25,
+                        op: 'gt',
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    },
+                    'obv': {
+                        direction: 'up',
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    },
+                    'ema-crossover': {
+                        fast: 12,
+                        slow: 26,
+                        direction: 'cross-above',
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    },
+                    'bb-middle': {
+                        period: 20,
+                        multiplier: 2,
+                        mode: 'revert',
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    },
+                    'atr-filter': {
+                        period: 14,
+                        threshold: 1.5,
+                        op: 'gt',
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    },
+                    'cci': {
+                        period: 20,
+                        threshold: 100,
+                        op: 'gt',
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    },
+                    'williams-r': {
+                        period: 14,
+                        threshold: -80,
+                        op: 'lt',
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    },
+                    'ichimoku': {
+                        mode: 'cloud',
+                        direction: 'bull',
+                        timeframe: '1h',
+                        zone: 'long-open'
+                    }
+                };
+                return configs[type] || {};
+            }
+
+            renderComponent(component) {
+                const canvas = document.getElementById('strategyCanvas');
+                const element = document.createElement('div');
+                element.className = 'strategy-component';
+                element.id = component.id;
+                element.style.left = component.x + 'px';
+                element.style.top = component.y + 'px';
+                element.style.width = component.width + 'px';
+                element.style.height = component.height + 'px';
+                
+                element.innerHTML = `
+                    <div class="component-header">
+                        <span class="component-icon">${component.icon}</span>
+                        <span class="component-name">${component.name}</span>
+                        <button class="component-config-btn" title="配置">⚙️</button>
+                        <button class="component-delete-btn" title="删除">✕</button>
+                    </div>
+                    <div class="component-body">
+                        <div class="component-ports">
+                            <div class="input-ports">
+                                <div class="port input-port" data-type="input"></div>
+                            </div>
+                            <div class="output-ports">
+                                <div class="port output-port" data-type="output"></div>
+                            </div>
+                        </div>
+                        <div class="component-preview">
+                            ${this.getComponentPreview(component)}
+                        </div>
+                    </div>
+                `;
+
+                // Add event listeners
+                this.setupComponentInteractions(element, component);
+                
+                canvas.appendChild(element);
+            }
+
+            getComponentPreview(component) {
+                const previews = {
+                    'price-condition': `价格 ${component.config.condition} ${component.config.price}`,
+                    'indicator-crossover': `MA${component.config.fastPeriod} ${(component.config.direction==='cross-below'?'下穿':'上穿')} MA${component.config.slowPeriod}`,
+                    'take-profit': `止盈 ${component.config.profitPercent}%`,
+                    'stop-loss': `止损 ${component.config.lossPercent}%`,
+                    'position-size': `仓位 ${component.config.sizePercent}%`,
+                    'volume-spike': `成交量突增 ${component.config.threshold}`,
+                    'moving-average': `MA${component.config.fast} ${(component.config.direction==='cross-below'?'下穿':'上穿')} MA${component.config.slow}`,
+                    'rsi': `RSI ${component.config.period} ${component.config.op==='lt'?'<' : '>'} ${component.config.threshold || 50}`,
+                    'macd': `MACD ${component.config.fast},${component.config.slow},${component.config.signal} ${component.config.mode==='histogram' ? (component.config.direction==='bull'?'柱线>0':'柱线<0') : (component.config.direction==='bull'?'金叉':'死叉')}`,
+                    'max-drawdown': `最大回撤 ${component.config.drawdownPercent}%`,
+                    'atr-stop': `ATR止损 周期${component.config.period} ×${component.config.multiplier}`,
+                    'risk-reward': `风险回报 ${component.config.target}:1`,
+                    'scaled-entry': `分批 ${component.config.parts} 次，间隔 ${component.config.spacingPercent}%`,
+                    'bb-middle': `布林中轨 ${component.config.mode==='cross'?'穿越':'回归'} 周期${component.config.period} ×${component.config.multiplier}`,
+                    'atr-filter': `ATR过滤 周期${component.config.period} ${component.config.op==='gt'?'>':'<'} ${component.config.threshold}`,
+                    'cci': `CCI 周期${component.config.period} ${component.config.op==='gt'?'>':'<'} ${component.config.threshold}`,
+                    'williams-r': `WR 周期${component.config.period} ${component.config.op==='lt'?'<':'>'} ${component.config.threshold}`,
+                    'ichimoku': `Ichimoku ${component.config.mode==='tk'?'天/基线交叉':'云层'} ${(component.config.direction==='bull'?'看多':'看空')}`
+                };
+                return previews[component.type] || component.name;
+            }
+
+            setupComponentInteractions(element, component) {
+                let isDragging = false;
+                let dragOffset = { x: 0, y: 0 };
+
+                element.addEventListener('mousedown', (e) => {
+                    if (e.target.classList.contains('component-config-btn')) {
+                        this.openComponentConfig(component);
+                    } else if (e.target.classList.contains('component-delete-btn')) {
+                        this.deleteComponent(component);
+                    } else if (!e.target.classList.contains('port')) {
+                        isDragging = true;
+                        dragOffset.x = e.clientX - component.x;
+                        dragOffset.y = e.clientY - component.y;
+                        element.style.zIndex = '1000';
+                    }
+                });
+
+                element.addEventListener('mousemove', (e) => {
+                    if (isDragging) {
+                        component.x = e.clientX - dragOffset.x;
+                        component.y = e.clientY - dragOffset.y;
+                        element.style.left = component.x + 'px';
+                        element.style.top = component.y + 'px';
+                        this.updateConnections();
+                    }
+                });
+
+                element.addEventListener('mouseup', () => {
+                    if (isDragging) {
+                        isDragging = false;
+                        element.style.zIndex = '';
+                        this.saveToUndoStack();
+                    }
+                });
+
+                // Port interactions for connections
+                const ports = element.querySelectorAll('.port');
+                ports.forEach(port => {
+                    port.addEventListener('mousedown', (e) => {
+                        e.stopPropagation();
+                        this.startConnection(e, component, port);
+                    });
+                });
+            }
+
+            openComponentConfig(component) {
+                this.selectedComponent = component;
+                const modal = document.getElementById('componentModal');
+                const modalTitle = document.getElementById('modalTitle');
+                const modalBody = document.getElementById('modalBody');
+                
+                modalTitle.textContent = `配置 ${component.name}`;
+                modalBody.innerHTML = this.getComponentConfigHTML(component);
+                
+                document.getElementById('componentModalOverlay').style.display = 'block';
+                modal.style.display = 'block';
+            }
+
+            getComponentConfigHTML(component) {
+                const configs = {
+                    'price-condition': `
+                        <div class="config-group">
+                            <label>条件类型</label>
+                            <select id="conditionType" class="config-select">
+                                <option value="above" ${component.config.condition === 'above' ? 'selected' : ''}>价格高于</option>
+                                <option value="below" ${component.config.condition === 'below' ? 'selected' : ''}>价格低于</option>
+                                <option value="crosses-above" ${component.config.condition === 'crosses-above' ? 'selected' : ''}>突破上方</option>
+                                <option value="crosses-below" ${component.config.condition === 'crosses-below' ? 'selected' : ''}>跌破下方</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>价格</label>
+                            <input type="number" id="priceValue" class="config-input" value="${component.config.price}" step="0.01">
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `,
+                    'indicator-crossover': `
+                        <div class="config-group">
+                            <label>快线</label>
+                            <input type="number" id="crossFast" class="config-input" value="${component.config.fastPeriod}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>慢线</label>
+                            <input type="number" id="crossSlow" class="config-input" value="${component.config.slowPeriod}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>方向</label>
+                            <select id="crossDirection" class="config-select">
+                                <option value="cross-above" ${component.config.direction==='cross-above'?'selected':''}>上穿</option>
+                                <option value="cross-below" ${component.config.direction==='cross-below'?'selected':''}>下穿</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `,
+                    'take-profit': `
+                        <div class="config-group">
+                            <label>止盈百分比</label>
+                            <input type="number" id="profitPercent" class="config-input" value="${component.config.profitPercent}" step="0.1" min="0.1" max="100">
+                            <span class="config-unit">%</span>
+                        </div>
+                        <div class="config-group">
+                            <label>
+                                <input type="checkbox" id="trailingStop" ${component.config.trailing ? 'checked' : ''}>
+                                启用移动止盈
+                            </label>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-close" ${component.config.zone === 'long-close' ? 'selected' : ''}>多头平仓</option>
+                                <option value="short-close" ${component.config.zone === 'short-close' ? 'selected' : ''}>空头平仓</option>
+                            </select>
+                        </div>
+                    `,
+                    'stop-loss': `
+                        <div class="config-group">
+                            <label>止损百分比</label>
+                            <input type="number" id="lossPercent" class="config-input" value="${component.config.lossPercent}" step="0.1" min="0.1" max="100">
+                            <span class="config-unit">%</span>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-close" ${component.config.zone === 'long-close' ? 'selected' : ''}>多头平仓</option>
+                                <option value="short-close" ${component.config.zone === 'short-close' ? 'selected' : ''}>空头平仓</option>
+                            </select>
+                        </div>
+                    `,
+                    'time-exit': `
+                        <div class="config-group">
+                            <label>持仓小时</label>
+                            <input type="number" id="holdHours" class="config-input" value="${component.config.holdHours}" step="1" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-close" ${component.config.zone === 'long-close' ? 'selected' : ''}>多头平仓</option>
+                                <option value="short-close" ${component.config.zone === 'short-close' ? 'selected' : ''}>空头平仓</option>
+                            </select>
+                        </div>
+                    `,
+                    'volume-spike': `
+                        <div class="config-group">
+                            <label>成交量阈值</label>
+                            <input type="number" id="volumeThreshold" class="config-input" value="${component.config.threshold}" step="0.1" min="0.1">
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `,
+                    'moving-average': `
+                        <div class="config-group">
+                            <label>快线</label>
+                            <input type="number" id="maFast" class="config-input" value="${component.config.fast}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>慢线</label>
+                            <input type="number" id="maSlow" class="config-input" value="${component.config.slow}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>方向</label>
+                            <select id="maDirection" class="config-select">
+                                <option value="cross-above" ${component.config.direction==='cross-above'?'selected':''}>上穿</option>
+                                <option value="cross-below" ${component.config.direction==='cross-below'?'selected':''}>下穿</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `,
+                    'rsi': `
+                        <div class="config-group">
+                            <label>周期</label>
+                            <input type="number" id="rsiPeriod" class="config-input" value="${component.config.period}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>阈值</label>
+                            <input type="number" id="rsiThreshold" class="config-input" value="${component.config.threshold || 50}" min="1" max="100">
+                        </div>
+                        <div class="config-group">
+                            <label>方向</label>
+                            <select id="rsiOp" class="config-select">
+                                <option value="lt" ${component.config.op==='lt'?'selected':''}>小于</option>
+                                <option value="gt" ${component.config.op==='gt'?'selected':''}>大于</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `,
+                    'macd': `
+                        <div class="config-group">
+                            <label>快线</label>
+                            <input type="number" id="macdFast" class="config-input" value="${component.config.fast}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>慢线</label>
+                            <input type="number" id="macdSlow" class="config-input" value="${component.config.slow}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>信号线</label>
+                            <input type="number" id="macdSignal" class="config-input" value="${component.config.signal}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>模式</label>
+                            <select id="macdMode" class="config-select">
+                                <option value="signal" ${component.config.mode==='signal'?'selected':''}>信号线交叉</option>
+                                <option value="histogram" ${component.config.mode==='histogram'?'selected':''}>柱线方向</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>方向</label>
+                            <select id="macdDirection" class="config-select">
+                                <option value="bull" ${component.config.direction==='bull'?'selected':''}>看多</option>
+                                <option value="bear" ${component.config.direction==='bear'?'selected':''}>看空</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `,
+                    'max-drawdown': `
+                        <div class="config-group">
+                            <label>最大回撤(%)</label>
+                            <input type="number" id="maxDrawdown" class="config-input" value="${component.config.drawdownPercent}" step="0.1" min="0.1" max="100">
+                            <span class="config-unit">%</span>
+                        </div>
+                    `
+                    ,
+                    'atr-stop': `
+                        <div class="config-group">
+                            <label>ATR周期</label>
+                            <input type="number" id="atrPeriod" class="config-input" value="${component.config.period}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>倍数</label>
+                            <input type="number" id="atrMultiplier" class="config-input" value="${component.config.multiplier}" step="0.1" min="0.1">
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-close" ${component.config.zone === 'long-close' ? 'selected' : ''}>多头平仓</option>
+                                <option value="short-close" ${component.config.zone === 'short-close' ? 'selected' : ''}>空头平仓</option>
+                            </select>
+                        </div>
+                    `
+                    ,
+                    'risk-reward': `
+                        <div class="config-group">
+                            <label>目标风险回报</label>
+                            <input type="number" id="rrTarget" class="config-input" value="${component.config.target}" step="0.1" min="0.1">
+                        </div>
+                    `
+                    ,
+                    'scaled-entry': `
+                        <div class="config-group">
+                            <label>分批次数</label>
+                            <input type="number" id="parts" class="config-input" value="${component.config.parts}" min="1" max="10">
+                        </div>
+                        <div class="config-group">
+                            <label>间隔(%)</label>
+                            <input type="number" id="spacing" class="config-input" value="${component.config.spacingPercent}" step="0.1" min="0.1" max="50">
+                        </div>
+                    `
+                    ,
+                    'bollinger-band': `
+                        <div class="config-group">
+                            <label>周期</label>
+                            <input type="number" id="bbPeriod" class="config-input" value="${component.config.period}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>倍数</label>
+                            <input type="number" id="bbMultiplier" class="config-input" value="${component.config.multiplier}" step="0.1" min="0.1">
+                        </div>
+                        <div class="config-group">
+                            <label>模式</label>
+                            <select id="bbMode" class="config-select">
+                                <option value="touch" ${component.config.mode==='touch'?'selected':''}>触及</option>
+                                <option value="break" ${component.config.mode==='break'?'selected':''}>突破</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>方向</label>
+                            <select id="bbSide" class="config-select">
+                                <option value="upper" ${component.config.side==='upper'?'selected':''}>上轨</option>
+                                <option value="lower" ${component.config.side==='lower'?'selected':''}>下轨</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `
+                    ,
+                    'kdj': `
+                        <div class="config-group">
+                            <label>K</label>
+                            <input type="number" id="kdjK" class="config-input" value="${component.config.k}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>D</label>
+                            <input type="number" id="kdjD" class="config-input" value="${component.config.d}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>J</label>
+                            <input type="number" id="kdjJ" class="config-input" value="${component.config.j}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>方向</label>
+                            <select id="kdjDirection" class="config-select">
+                                <option value="gold" ${component.config.direction==='gold'?'selected':''}>金叉</option>
+                                <option value="death" ${component.config.direction==='death'?'selected':''}>死叉</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `
+                    ,
+                    'adx': `
+                        <div class="config-group">
+                            <label>周期</label>
+                            <input type="number" id="adxPeriod" class="config-input" value="${component.config.period}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>阈值</label>
+                            <input type="number" id="adxThreshold" class="config-input" value="${component.config.threshold}" step="0.1" min="0.1">
+                        </div>
+                        <div class="config-group">
+                            <label>方向</label>
+                            <select id="adxOp" class="config-select">
+                                <option value="gt" ${component.config.op==='gt'?'selected':''}>大于</option>
+                                <option value="lt" ${component.config.op==='lt'?'selected':''}>小于</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `
+                    ,
+                    'obv': `
+                        <div class="config-group">
+                            <label>方向</label>
+                            <select id="obvDirection" class="config-select">
+                                <option value="up" ${component.config.direction==='up'?'selected':''}>上升</option>
+                                <option value="down" ${component.config.direction==='down'?'selected':''}>下降</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `
+                    ,
+                    'ema-crossover': `
+                        <div class="config-group">
+                            <label>快线</label>
+                            <input type="number" id="emaFast" class="config-input" value="${component.config.fast}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>慢线</label>
+                            <input type="number" id="emaSlow" class="config-input" value="${component.config.slow}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>方向</label>
+                            <select id="emaDirection" class="config-select">
+                                <option value="cross-above" ${component.config.direction==='cross-above'?'selected':''}>上穿</option>
+                                <option value="cross-below" ${component.config.direction==='cross-below'?'selected':''}>下穿</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `
+                    ,
+                    'bb-middle': `
+                        <div class="config-group">
+                            <label>周期</label>
+                            <input type="number" id="bbmPeriod" class="config-input" value="${component.config.period}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>倍数</label>
+                            <input type="number" id="bbmMultiplier" class="config-input" value="${component.config.multiplier}" step="0.1" min="0.1">
+                        </div>
+                        <div class="config-group">
+                            <label>模式</label>
+                            <select id="bbmMode" class="config-select">
+                                <option value="revert" ${component.config.mode==='revert'?'selected':''}>回归</option>
+                                <option value="cross" ${component.config.mode==='cross'?'selected':''}>穿越</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `
+                    ,
+                    'atr-filter': `
+                        <div class="config-group">
+                            <label>ATR周期</label>
+                            <input type="number" id="atrfPeriod" class="config-input" value="${component.config.period}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>阈值</label>
+                            <input type="number" id="atrfThreshold" class="config-input" value="${component.config.threshold}" step="0.1" min="0.1">
+                        </div>
+                        <div class="config-group">
+                            <label>方向</label>
+                            <select id="atrfOp" class="config-select">
+                                <option value="gt" ${component.config.op==='gt'?'selected':''}>大于</option>
+                                <option value="lt" ${component.config.op==='lt'?'selected':''}>小于</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `
+                    ,
+                    'cci': `
+                        <div class="config-group">
+                            <label>周期</label>
+                            <input type="number" id="cciPeriod" class="config-input" value="${component.config.period}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>阈值</label>
+                            <input type="number" id="cciThreshold" class="config-input" value="${component.config.threshold}" step="1" min="-300" max="300">
+                        </div>
+                        <div class="config-group">
+                            <label>方向</label>
+                            <select id="cciOp" class="config-select">
+                                <option value="gt" ${component.config.op==='gt'?'selected':''}>大于</option>
+                                <option value="lt" ${component.config.op==='lt'?'selected':''}>小于</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `
+                    ,
+                    'williams-r': `
+                        <div class="config-group">
+                            <label>周期</label>
+                            <input type="number" id="wrPeriod" class="config-input" value="${component.config.period}" min="1">
+                        </div>
+                        <div class="config-group">
+                            <label>阈值(-100~0)</label>
+                            <input type="number" id="wrThreshold" class="config-input" value="${component.config.threshold}" step="1" min="-100" max="0">
+                        </div>
+                        <div class="config-group">
+                            <label>方向</label>
+                            <select id="wrOp" class="config-select">
+                                <option value="lt" ${component.config.op==='lt'?'selected':''}>小于</option>
+                                <option value="gt" ${component.config.op==='gt'?'selected':''}>大于</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `
+                    ,
+                    'ichimoku': `
+                        <div class="config-group">
+                            <label>模式</label>
+                            <select id="ichimokuMode" class="config-select">
+                                <option value="cloud" ${component.config.mode==='cloud'?'selected':''}>云层</option>
+                                <option value="tk" ${component.config.mode==='tk'?'selected':''}>天/基线交叉</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>方向</label>
+                            <select id="ichimokuDirection" class="config-select">
+                                <option value="bull" ${component.config.direction==='bull'?'selected':''}>看多</option>
+                                <option value="bear" ${component.config.direction==='bear'?'selected':''}>看空</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>时间周期</label>
+                            <select id="timeframe" class="config-select">
+                                <option value="1m" ${component.config.timeframe === '1m' ? 'selected' : ''}>1分钟</option>
+                                <option value="5m" ${component.config.timeframe === '5m' ? 'selected' : ''}>5分钟</option>
+                                <option value="15m" ${component.config.timeframe === '15m' ? 'selected' : ''}>15分钟</option>
+                                <option value="1h" ${component.config.timeframe === '1h' ? 'selected' : ''}>1小时</option>
+                                <option value="4h" ${component.config.timeframe === '4h' ? 'selected' : ''}>4小时</option>
+                                <option value="1d" ${component.config.timeframe === '1d' ? 'selected' : ''}>1天</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>所属区块</label>
+                            <select id="zoneSelect" class="config-select">
+                                <option value="long-open" ${component.config.zone === 'long-open' ? 'selected' : ''}>多头开仓</option>
+                                <option value="short-open" ${component.config.zone === 'short-open' ? 'selected' : ''}>空头开仓</option>
+                            </select>
+                        </div>
+                    `
+                };
+                
+                return configs[component.type] || '<p>该组件暂无可配置参数</p>';
+            }
+
+            saveModalConfig() {
+                if (!this.selectedComponent) return;
+                
+                const component = this.selectedComponent;
+                const newConfig = {};
+                
+                // Extract configuration based on component type
+                switch (component.type) {
+                    case 'price-condition':
+                        newConfig.condition = document.getElementById('conditionType').value;
+                        newConfig.price = parseFloat(document.getElementById('priceValue').value);
+                        newConfig.timeframe = document.getElementById('timeframe').value;
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'indicator-crossover':
+                        newConfig.fastPeriod = parseInt(document.getElementById('crossFast').value, 10);
+                        newConfig.slowPeriod = parseInt(document.getElementById('crossSlow').value, 10);
+                        newConfig.direction = document.getElementById('crossDirection').value;
+                        newConfig.timeframe = document.getElementById('timeframe').value;
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'take-profit':
+                        newConfig.profitPercent = parseFloat(document.getElementById('profitPercent').value);
+                        newConfig.trailing = document.getElementById('trailingStop').checked;
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'stop-loss':
+                        newConfig.lossPercent = parseFloat(document.getElementById('lossPercent').value);
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'time-exit':
+                        newConfig.holdHours = parseFloat(document.getElementById('holdHours').value);
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'volume-spike':
+                        newConfig.threshold = parseFloat(document.getElementById('volumeThreshold').value);
+                        newConfig.timeframe = document.getElementById('timeframe').value;
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'moving-average':
+                        newConfig.fast = parseInt(document.getElementById('maFast').value, 10);
+                        newConfig.slow = parseInt(document.getElementById('maSlow').value, 10);
+                        newConfig.direction = document.getElementById('maDirection').value;
+                        newConfig.timeframe = document.getElementById('timeframe').value;
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'rsi':
+                        newConfig.period = parseInt(document.getElementById('rsiPeriod').value, 10);
+                        newConfig.threshold = parseInt(document.getElementById('rsiThreshold').value, 10);
+                        newConfig.op = document.getElementById('rsiOp').value;
+                        newConfig.timeframe = document.getElementById('timeframe').value;
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'macd':
+                        newConfig.fast = parseInt(document.getElementById('macdFast').value, 10);
+                        newConfig.slow = parseInt(document.getElementById('macdSlow').value, 10);
+                        newConfig.signal = parseInt(document.getElementById('macdSignal').value, 10);
+                        newConfig.mode = document.getElementById('macdMode').value;
+                        newConfig.direction = document.getElementById('macdDirection').value;
+                        newConfig.timeframe = document.getElementById('timeframe').value;
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'max-drawdown':
+                        newConfig.drawdownPercent = parseFloat(document.getElementById('maxDrawdown').value);
+                        break;
+                    case 'atr-stop':
+                        newConfig.period = parseInt(document.getElementById('atrPeriod').value, 10);
+                        newConfig.multiplier = parseFloat(document.getElementById('atrMultiplier').value);
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'risk-reward':
+                        newConfig.target = parseFloat(document.getElementById('rrTarget').value);
+                        break;
+                    case 'scaled-entry':
+                        newConfig.parts = parseInt(document.getElementById('parts').value, 10);
+                        newConfig.spacingPercent = parseFloat(document.getElementById('spacing').value);
+                        break;
+                    case 'bollinger-band':
+                        newConfig.period = parseInt(document.getElementById('bbPeriod').value, 10);
+                        newConfig.multiplier = parseFloat(document.getElementById('bbMultiplier').value);
+                        newConfig.mode = document.getElementById('bbMode').value;
+                        newConfig.side = document.getElementById('bbSide').value;
+                        newConfig.timeframe = document.getElementById('timeframe').value;
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'kdj':
+                        newConfig.k = parseInt(document.getElementById('kdjK').value, 10);
+                        newConfig.d = parseInt(document.getElementById('kdjD').value, 10);
+                        newConfig.j = parseInt(document.getElementById('kdjJ').value, 10);
+                        newConfig.direction = document.getElementById('kdjDirection').value;
+                        newConfig.timeframe = document.getElementById('timeframe').value;
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'adx':
+                        newConfig.period = parseInt(document.getElementById('adxPeriod').value, 10);
+                        newConfig.threshold = parseFloat(document.getElementById('adxThreshold').value);
+                        newConfig.op = document.getElementById('adxOp').value;
+                        newConfig.timeframe = document.getElementById('timeframe').value;
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'obv':
+                        newConfig.direction = document.getElementById('obvDirection').value;
+                        newConfig.timeframe = document.getElementById('timeframe').value;
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                    case 'ema-crossover':
+                        newConfig.fast = parseInt(document.getElementById('emaFast').value, 10);
+                        newConfig.slow = parseInt(document.getElementById('emaSlow').value, 10);
+                        newConfig.direction = document.getElementById('emaDirection').value;
+                        newConfig.timeframe = document.getElementById('timeframe').value;
+                        newConfig.zone = document.getElementById('zoneSelect').value;
+                        break;
+                }
+                
+                component.config = { ...component.config, ...newConfig };
+                this.updateComponentPreview(component);
+                this.closeModal();
+                this.updatePreview();
+                this.saveToUndoStack();
+            }
+
+            updateComponentPreview(component) {
+                const element = document.getElementById(component.id);
+                const preview = element.querySelector('.component-preview');
+                preview.textContent = this.getComponentPreview(component);
+            }
+
+            closeModal() {
+                document.getElementById('componentModalOverlay').style.display = 'none';
+                document.getElementById('componentModal').style.display = 'none';
+                this.selectedComponent = null;
+            }
+
+            deleteComponent(component) {
+                const index = this.components.findIndex(c => c.id === component.id);
+                if (index > -1) {
+                    this.components.splice(index, 1);
+                    document.getElementById(component.id).remove();
+                    this.updateConnections();
+                    this.updateComponentCount();
+                    this.updatePreview();
+                    this.saveToUndoStack();
+                    
+                    // Show placeholder if no components left
+                    if (this.components.length === 0) {
+                        document.getElementById('dropZone').style.display = 'block';
+                    }
+                }
+            }
+
+            updateComponentCount() {
+                document.getElementById('componentCount').textContent = this.components.length;
+            }
+
+            updateConnections() {
+                // Implementation for updating visual connections between components
+                // This would involve SVG lines or similar visual elements
+            }
+
+            updateCanvasTransform() {
+                const canvas = document.getElementById('strategyCanvas');
+                canvas.style.transform = `translate(${this.pan.x}px, ${this.pan.y}px) scale(${this.zoom})`;
+            }
+
+            zoomIn() {
+                this.zoom *= 1.2;
+                this.zoom = Math.min(3, this.zoom);
+                this.updateCanvasTransform();
+            }
+
+            zoomOut() {
+                this.zoom *= 0.8;
+                this.zoom = Math.max(0.1, this.zoom);
+                this.updateCanvasTransform();
+            }
+
+            fitToScreen() {
+                this.zoom = 1;
+                this.pan = { x: 0, y: 0 };
+                this.updateCanvasTransform();
+            }
+
+            saveToUndoStack() {
+                const state = {
+                    components: JSON.parse(JSON.stringify(this.components)),
+                    connections: JSON.parse(JSON.stringify(this.connections))
+                };
+                this.undoStack.push(state);
+                this.redoStack = []; // Clear redo stack when new action is performed
+            }
+
+            undo() {
+                if (this.undoStack.length > 1) {
+                    const currentState = this.undoStack.pop();
+                    this.redoStack.push(currentState);
+                    const previousState = this.undoStack[this.undoStack.length - 1];
+                    this.restoreState(previousState);
+                }
+            }
+
+            redo() {
+                if (this.redoStack.length > 0) {
+                    const state = this.redoStack.pop();
+                    this.undoStack.push(state);
+                    this.restoreState(state);
+                }
+            }
+
+            restoreState(state) {
+                this.components = JSON.parse(JSON.stringify(state.components));
+                this.connections = JSON.parse(JSON.stringify(state.connections));
+                this.rerenderCanvas();
+                this.updateComponentCount();
+                this.updatePreview();
+            }
+
+            rerenderCanvas() {
+                // Clear and rerender all components
+                const existingComponents = document.querySelectorAll('.strategy-component');
+                existingComponents.forEach(comp => comp.remove());
+                
+                this.components.forEach(component => {
+                    this.renderComponent(component);
+                });
+                
+                // Show/hide placeholder
+                document.getElementById('dropZone').style.display = this.components.length === 0 ? 'block' : 'none';
+            }
+
+            clearCanvas() {
+                if (confirm('确定要清空所有组件吗？')) {
+                    this.components = [];
+                    this.connections = [];
+                    this.rerenderCanvas();
+                    this.updateComponentCount();
+                    this.updatePreview();
+                    this.saveToUndoStack();
+                }
+            }
+
+            saveDraft() {
+                const strategyData = {
+                    components: this.components,
+                    connections: this.connections,
+                    timestamp: Date.now()
+                };
+                
+                sessionStorage.setItem('visualStrategyDraft', JSON.stringify(strategyData));
+                this.showNotification('草稿已保存', 'success');
+            }
+
+            loadStrategyFromSession() {
+                const saved = sessionStorage.getItem('visualStrategyDraft');
+                if (saved) {
+                    try {
+                        const strategyData = JSON.parse(saved);
+                        this.components = strategyData.components || [];
+                        this.connections = strategyData.connections || [];
+                        this.rerenderCanvas();
+                        this.updateComponentCount();
+                        this.updatePreview();
+                    } catch (e) {
+                        console.error('Failed to load saved strategy:', e);
+                    }
+                }
+            }
+
+            buildStandardStrategy() {
+                const longOpen = []
+                const longClose = []
+                const shortOpen = []
+                const shortClose = []
+                const add = (zone, indicator, params, period)=>{
+                    const item = { id: Date.now()+Math.random(), indicator, parameters: params, period: period||'' , enabled: true }
+                    if (zone === 'long-open') longOpen.push(item)
+                    else if (zone === 'short-open') shortOpen.push(item)
+                    else if (zone === 'long-close') longClose.push(item)
+                    else if (zone === 'short-close') shortClose.push(item)
+                }
+                this.components.forEach(c=>{
+                    const tf = (c.config && (c.config.timeframe||c.config.period)) || ''
+                    switch(c.type){
+                        case 'price-condition': add(c.config.zone||'long-open', 'Price_Condition', `${c.config.condition||'above'},${c.config.price||0}`, tf); break
+                        case 'indicator-crossover': add(c.config.zone||'long-open', 'MA_Cross', `${c.config.fastPeriod||12},${c.config.slowPeriod||26},${c.config.direction||'cross-above'}`, tf); break
+                        case 'volume-spike': add(c.config.zone||'long-open', 'Volume_Spike', `${c.config.threshold||'2.0'}`, tf); break
+                        case 'moving-average': add(c.config.zone||'long-open', 'MA_Cross', `${c.config.fast||9},${c.config.slow||21},${c.config.direction||'cross-above'}`, tf); break
+                        case 'rsi': add(c.config.zone||'long-open', 'RSI_Threshold', `${c.config.period||14},${c.config.op||'gt'},${c.config.threshold||50}`, tf); break
+                        case 'macd': add(c.config.zone||'long-open', 'MACD_Mode', `${(c.config.fast||12)},${(c.config.slow||26)},${(c.config.signal||9)},${c.config.mode||'signal'},${c.config.direction||'bull'}`, tf); break
+                        case 'bollinger-band': add(c.config.zone||'long-open', 'BB_Event', `${c.config.period||20},${c.config.multiplier||2},${c.config.mode||'touch'},${c.config.side||'upper'}`, tf); break
+                        case 'kdj': add(c.config.zone||'long-open', 'KDJ_Cross', `${c.config.k||9},${c.config.d||3},${c.config.j||3},${c.config.direction||'gold'}`, tf); break
+                        case 'adx': add(c.config.zone||'long-open', 'ADX_Threshold', `${c.config.period||14},${c.config.op||'gt'},${c.config.threshold||25}`, tf); break
+                        case 'obv': add(c.config.zone||'long-open', 'OBV_Direction', `${c.config.direction||'up'}`, tf); break
+                        case 'ema-crossover': add(c.config.zone||'long-open', 'EMA_Cross', `${c.config.fast||12},${c.config.slow||26},${c.config.direction||'cross-above'}`, tf); break
+                        case 'bb-middle': add(c.config.zone||'long-open', 'BB_Middle_Return', `${c.config.period||20},${c.config.multiplier||2},${c.config.mode||'revert'}`, tf); break
+                        case 'atr-filter': add(c.config.zone||'long-open', 'ATR_Filter', `${c.config.period||14},${c.config.op||'gt'},${c.config.threshold||1.5}`, tf); break
+                        case 'cci': add(c.config.zone||'long-open', 'CCI_Threshold', `${c.config.period||20},${c.config.op||'gt'},${c.config.threshold||100}`, tf); break
+                        case 'williams-r': add(c.config.zone||'long-open', 'WR_Threshold', `${c.config.period||14},${c.config.op||'lt'},${c.config.threshold||-80}`, tf); break
+                        case 'ichimoku': add(c.config.zone||'long-open', 'ICHIMOKU', `${c.config.mode||'cloud'},${c.config.direction||'bull'}`, tf); break
+                        case 'take-profit': add(c.config.zone||'long-close', 'Take_Profit', `${c.config.profitPercent||5}`, tf); break
+                        case 'stop-loss': add(c.config.zone||'long-close', 'Stop_Loss', `${c.config.lossPercent||2}`, tf); break
+                        case 'time-exit': add(c.config.zone||'long-close', 'Time_Exit', `${c.config.holdHours||24}`, tf); break
+                        default: break
+                    }
+                })
+                const matchingSettings = { longEntryMode:'all', longEntryMinCount: Math.max(1,longOpen.length), shortEntryMode:'all', shortEntryMinCount: Math.max(1,shortOpen.length), longExitMode:'any', longExitMinCount: Math.max(1,longClose.length), shortExitMode:'any', shortExitMinCount: Math.max(1,shortClose.length) }
+                const rm = {}
+                const ps = this.components.find(c=>c.type==='position-size'); if (ps) { rm.positionSizing = 'percentage'; rm.positionSizingValue = ps.config.sizePercent||10 }
+                const sl = this.components.find(c=>c.type==='stop-loss'); if (sl) { rm.stopLoss = 'percentage'; rm.stopLossValue = sl.config.lossPercent||2 }
+                const tp = this.components.find(c=>c.type==='take-profit'); if (tp) { rm.takeProfit = 'percentage'; rm.takeProfitValue = tp.config.profitPercent||4 }
+                const md = this.components.find(c=>c.type==='max-drawdown'); if (md) { rm.maxDrawdown = md.config.drawdownPercent||10 }
+                const atr = this.components.find(c=>c.type==='atr-stop'); if (atr) { rm.atrStop = { period: atr.config.period||14, multiplier: atr.config.multiplier||2, zone: atr.config.zone||'long-close' } }
+                const rr = this.components.find(c=>c.type==='risk-reward'); if (rr) { rm.riskReward = rr.config.target||2.0 }
+                const se = this.components.find(c=>c.type==='scaled-entry'); if (se) { rm.scaledEntry = { parts: se.config.parts||3, spacingPercent: se.config.spacingPercent||1.0 } }
+                return { conditions: { 'long-open': longOpen, 'short-open': shortOpen, 'long-close': longClose, 'short-close': shortClose }, matchingSettings, riskManagement: rm }
+            }
+
+            async saveStrategy() {
+                if (this.components.length === 0) { this.showNotification('请至少添加一个策略组件', 'warning'); return }
+                const name = document.getElementById('currentStrategyName').value || '新策略'
+                const btn = document.getElementById('nextStepBtn'); if (btn) { btn.disabled = true; btn.textContent = '保存中...'; }
+                const std = this.buildStandardStrategy()
+                const payload = {
+                    name,
+                    description: '',
+                    conditions: JSON.stringify(std.conditions),
+                    parameters: JSON.stringify({ configuration: { name, riskManagement: std.riskManagement }, matchingSettings: std.matchingSettings, tradingType: 'spot' })
+                }
+                try {
+                    const token = localStorage.getItem('authToken');
+                    const headers = { 'Content-Type':'application/json' };
+                    if (token) headers['Authorization'] = 'Bearer ' + token;
+                    const d = await window.apiService.saveStrategy(payload)
+                    if (d) {
+                        try { sessionStorage.setItem('justSavedName', name); } catch(_){}
+                        try { await window.apiService.prefetchIndicators('BTC/USDT','1h',300,['SMA(20)','EMA(12)','RSI(14)','MACD(12,26,9)','BB(20,2)','ADX(14)']); } catch(_){}
+                        try {
+                            if (!isDevEnv()) { this.showNotification('策略已保存', 'success'); setTimeout(()=>{ window.location.href = '/strategies.html' }, 800); return }
+                            const saved = localStorage.getItem('strategies'); let list = saved? JSON.parse(saved):[]
+                            const fp = JSON.stringify(std.conditions);
+                            const nameLower = String(name||'').trim().toLowerCase();
+                            if (!Array.isArray(list)) list = [];
+                            list = list.filter(function(s){
+                                try {
+                                    const sc = typeof s.conditions==='string' ? s.conditions : JSON.stringify(s.conditions);
+                                    const nm = String(s.name||'').trim().toLowerCase();
+                                    return !(nm===nameLower && sc===fp);
+                                } catch(_) { return true }
+                            });
+                            const item = {
+                                id: 'local_'+Date.now(), name, description: '', conditions: std.conditions,
+                                parameters: { configuration: { name, riskManagement: std.riskManagement }, matchingSettings: std.matchingSettings, tradingType: 'spot' },
+                                matchingSettings: std.matchingSettings,
+                                backtestResults: { metrics: { winRate: 0, sharpeRatio: 0, maxDrawdown: 0, profitFactor: 0, totalReturn: 0 } }, status:'inactive', isSpotStrategy:true, createdAt: new Date().toISOString()
+                            }
+                            list.push(item); localStorage.setItem('strategies', JSON.stringify(list))
+                        } catch(_) {}
+                        this.showNotification('策略已保存', 'success'); setTimeout(()=>{ window.location.href = '/strategies.html' }, 800); return
+                    }
+                    throw new Error(d && d.error ? d.error : 'save_failed')
+                } catch (e) {
+                    try { sessionStorage.setItem('justSavedName', name); } catch(_){}
+                    const saved = localStorage.getItem('strategies'); let list = saved? JSON.parse(saved):[]
+                    const fp = JSON.stringify(std.conditions);
+                    const nameLower = String(name||'').trim().toLowerCase();
+                    if (!Array.isArray(list)) list = [];
+                    list = list.filter(function(s){
+                        try {
+                            const sc = typeof s.conditions==='string' ? s.conditions : JSON.stringify(s.conditions);
+                            const nm = String(s.name||'').trim().toLowerCase();
+                            return !(nm===nameLower && sc===fp);
+                        } catch(_) { return true }
+                    });
+                    const item = {
+                        id: 'local_'+Date.now(),
+                        name,
+                        description: '',
+                        conditions: std.conditions,
+                        parameters: {
+                            configuration: { name, riskManagement: std.riskManagement },
+                            matchingSettings: std.matchingSettings,
+                            tradingType: 'spot'
+                        },
+                        matchingSettings: std.matchingSettings,
+                        backtestResults: { metrics: { winRate: 0, sharpeRatio: 0, maxDrawdown: 0, profitFactor: 0, totalReturn: 0 } },
+                        status: 'inactive',
+                        isSpotStrategy: true,
+                        createdAt: new Date().toISOString()
+                    }
+                    list.push(item); localStorage.setItem('strategies', JSON.stringify(list))
+                    this.showNotification('已保存到本地策略', 'success'); setTimeout(()=>{ window.location.href = '/strategies.html' }, 800)
+                }
+            }
+
+            updatePreview() {
+                const entryConditions = this.components.filter(c => 
+                    ['price-condition', 'indicator-crossover', 'volume-spike', 'moving-average', 'rsi', 'macd', 'bollinger-band', 'kdj', 'adx', 'obv', 'ema-crossover', 'bb-middle', 'atr-filter', 'cci', 'williams-r', 'ichimoku'].includes(c.type)
+                );
+                const exitConditions = this.components.filter(c => 
+                    ['take-profit', 'stop-loss', 'time-exit'].includes(c.type)
+                );
+                const riskManagement = this.components.filter(c => 
+                    ['position-size', 'max-drawdown', 'atr-stop', 'risk-reward', 'scaled-entry'].includes(c.type)
+                );
+
+                this.renderPreviewSection('previewEntryConditions', entryConditions);
+                this.renderPreviewSection('previewExitConditions', exitConditions);
+                this.renderPreviewSection('previewRiskManagement', riskManagement);
+            }
+
+            renderPreviewSection(elementId, components) {
+                const element = document.getElementById(elementId);
+                if (components.length === 0) {
+                    element.innerHTML = '<div class="preview-empty">暂无组件</div>';
+                } else {
+                    element.innerHTML = components.map(comp => 
+                        `<div class="preview-item">
+                            <span class="preview-icon">${comp.icon}</span>
+                            <span class="preview-text">${this.getComponentPreview(comp)}</span>
+                        </div>`
+                    ).join('');
+                }
+            }
+
+            toggleCategory(toggle) {
+                const category = toggle.closest('.component-category');
+                const items = category.querySelector('.component-items');
+                const isExpanded = toggle.textContent === '▼';
+                
+                if (isExpanded) {
+                    items.style.display = 'none';
+                    toggle.textContent = '▶';
+                } else {
+                    items.style.display = 'block';
+                    toggle.textContent = '▼';
+                }
+            }
+
+            closePropertiesPanel() {
+                document.getElementById('propertiesPanel').classList.remove('active');
+            }
+
+            togglePreviewPanel() {
+                const panel = document.getElementById('strategyPreviewPanel');
+                panel.classList.toggle('collapsed');
+            }
+
+            testStrategy() {
+                if (this.components.length === 0) {
+                    this.showNotification('请至少添加一个策略组件', 'warning');
+                    return;
+                }
+
+                this.showNotification('策略测试功能开发中...', 'info');
+            }
+
+            showNotification(message, type = 'info') {
+                // Simple notification implementation
+                const notification = document.createElement('div');
+                notification.className = `notification notification-${type}`;
+                notification.textContent = message;
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    padding: 12px 20px;
+                    border-radius: 8px;
+                    color: white;
+                    font-weight: 500;
+                    z-index: 10000;
+                    transition: all 0.3s ease;
+                    transform: translateX(100%);
+                `;
+                
+                const colors = {
+                    success: '#10b981',
+                    warning: '#f59e0b',
+                    error: '#ef4444',
+                    info: '#06b6d4'
+                };
+                
+                notification.style.backgroundColor = colors[type] || colors.info;
+                document.body.appendChild(notification);
+                
+                // Animate in
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(0)';
+                }, 100);
+                
+                // Remove after delay
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(100%)';
+                    setTimeout(() => notification.remove(), 300);
+                }, 3000);
+            }
+        }
+
+        // Initialize the visual builder
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Initializing Visual Strategy Builder...');
+            const builder = new VisualStrategyBuilder();
+            
+            // Store builder instance for global access
+            window.visualBuilder = builder;
+            
+            // 更新策略名称函数
+            window.updateStrategyName = function(name) {
+                if (!name || name.trim() === '') return;
+                const cleanName = name.trim();
+                document.getElementById('currentStrategyName').value = cleanName;
+                document.getElementById('previewStrategyName').value = cleanName;
+                sessionStorage.setItem('strategyName', cleanName);
+            };
+            
+            // Load strategy name from session
+            const strategyName = sessionStorage.getItem('strategyName') || '新策略';
+            document.getElementById('currentStrategyName').value = strategyName;
+            document.getElementById('previewStrategyName').value = strategyName;
+        });
+    </script>
+</body>
+</html>
+    <script>
+    function isDevEnv(){
+        try { const h = location.hostname; return h === 'localhost' || h === '127.0.0.1'; } catch(_) { return false }
+    }
+    </script>

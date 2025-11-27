@@ -1,0 +1,2687 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>钱包跟单 - QuantMatrix AI</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        /* 多语言切换样式 */
+        .language-switcher {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: rgba(31, 41, 55, 0.95);
+            border-radius: 8px;
+            padding: 8px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .language-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #f8fafc;
+            padding: 6px 12px;
+            margin: 2px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .language-btn:hover {
+            background: rgba(59, 130, 246, 0.3);
+            border-color: #3b82f6;
+        }
+        
+        .language-btn.active {
+            background: #3b82f6;
+            border-color: #3b82f6;
+        }
+        
+        /* 管理后台入口 */
+        .admin-panel-entry {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .admin-panel-entry:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4);
+        }
+        
+        /* 正向/反向跟单选择 */
+        .copy-type-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .copy-type-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: #f8fafc;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .copy-type-btn:hover {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+        }
+        
+        .copy-type-btn.active {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+        
+        .copy-type-btn.reverse {
+            border-color: #ef4444;
+        }
+        
+        .copy-type-btn.reverse.active {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+        
+        /* 通知系统 */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            z-index: 10000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            max-width: 300px;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+        
+        .notification-error {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+        
+        .notification-warning {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+        }
+        
+        .notification-info {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+        }
+        
+        /* 链上查询图标 */
+        .chain-query-icon {
+            margin-left: 8px;
+            font-size: 12px;
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+        
+        .chain-query-icon:hover {
+            opacity: 1;
+        }
+        
+        /* 交易员卡片 */
+        .trader-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .trader-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .trader-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .trader-rank {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+        }
+        
+        .trader-info {
+            flex: 1;
+            margin-left: 16px;
+        }
+        
+        .trader-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 4px;
+        }
+        
+        .trader-address {
+            font-size: 14px;
+            color: #94a3b8;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .trader-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #94a3b8;
+        }
+        
+        .stat-value {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .stat-value.positive {
+            color: #10b981;
+        }
+        
+        .stat-value.negative {
+            color: #ef4444;
+        }
+        
+        .trader-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        
+        /* 跟单卡片 */
+        .copy-trade-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .copy-trade-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .copy-trade-card.status-active {
+            border-left: 4px solid #10b981;
+        }
+        
+        .copy-trade-card.status-paused {
+            border-left: 4px solid #f59e0b;
+        }
+        
+        .copy-trade-card.status-stopped {
+            border-left: 4px solid #6b7280;
+        }
+        
+        .trade-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .trade-info {
+            flex: 1;
+        }
+        
+        .trader-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 4px;
+        }
+        
+        .trade-type {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .trade-type.normal {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+        
+        .trade-type.reverse {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+        
+        .trade-status {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .trade-status.status-active {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+        
+        .trade-status.status-paused {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+        
+        .trade-status.status-stopped {
+            background: rgba(107, 114, 128, 0.2);
+            color: #6b7280;
+        }
+        
+        .trade-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        
+        .trade-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        /* 状态样式 */
+        .status-active {
+            color: #10b981;
+        }
+        
+        .status-paused {
+            color: #f59e0b;
+        }
+        
+        .status-stopped {
+            color: #6b7280;
+        }
+        
+        .status-online {
+            color: #10b981;
+        }
+        
+        .status-offline {
+            color: #ef4444;
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #94a3b8;
+        }
+        
+        .empty-state p {
+            font-size: 16px;
+            margin: 0;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .trader-header,
+            .trade-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            
+            .trader-stats,
+            .trade-stats {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .trader-actions,
+            .trade-actions {
+                flex-wrap: wrap;
+            }
+            
+            .copy-type-selector {
+                flex-direction: column;
+            }
+            
+            .notification {
+                right: 10px;
+                left: 10px;
+                max-width: none;
+            }
+        }
+        
+        .error-state {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+        
+        /* 真实地址显示 */
+        .real-address-display {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 11px;
+            color: #10b981;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        
+        .real-address-display:hover {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: #10b981;
+        }
+        
+        .address-copy-hint {
+            font-size: 10px;
+            color: #9ca3af;
+            margin-top: 4px;
+        }
+        
+        /* 链上查询按钮 */
+        .chain-query-btn {
+            background: rgba(99, 102, 241, 0.2);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: #c7d2fe;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-left: 8px;
+        }
+        
+        .chain-query-btn:hover {
+            background: rgba(99, 102, 241, 0.3);
+            border-color: #6366f1;
+        }
+        
+        /* 管理后台模态框 */
+        .admin-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .admin-modal.show {
+            display: flex;
+        }
+        
+        .admin-panel {
+            background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 1200px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+        
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #374151;
+        }
+        
+        .admin-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .admin-tab {
+            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #f8fafc;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .admin-tab:hover {
+            background: rgba(59, 130, 246, 0.2);
+            border-color: #3b82f6;
+        }
+        
+        .admin-tab.active {
+            background: #3b82f6;
+            border-color: #3b82f6;
+        }
+        
+        .admin-content {
+            display: none;
+        }
+        
+        .admin-content.active {
+            display: block;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: rgba(31, 41, 55, 0.8);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #f8fafc;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        /* 系统配置面板 */
+        .config-panel {
+            background: rgba(31, 41, 55, 0.8);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .config-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .config-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        
+        .config-label {
+            font-weight: 600;
+            color: #f8fafc;
+        }
+        
+        .config-value {
+            color: #9ca3af;
+            font-size: 14px;
+        }
+        
+        .config-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #f8fafc;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            width: 150px;
+        }
+        
+        /* 数据表格 */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .data-table th,
+        .data-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .data-table th {
+            background: rgba(31, 41, 55, 0.8);
+            font-weight: 600;
+            color: #f8fafc;
+        }
+        
+        .data-table td {
+            color: #d1d5db;
+        }
+        
+        .data-table tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        /* 区块链数据展示 */
+        .blockchain-info {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+        
+        .blockchain-info.error {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+        
+        .blockchain-info.loading {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .language-switcher {
+                position: relative;
+                top: auto;
+                left: auto;
+                margin-bottom: 20px;
+            }
+            
+            .admin-panel-entry {
+                position: relative;
+                top: auto;
+                right: auto;
+                margin-bottom: 20px;
+            }
+            
+            .admin-panel {
+                margin: 20px;
+                max-width: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 多语言切换 -->
+    <div class="language-switcher">
+        <button class="language-btn active" data-lang="zh-CN" onclick="switchLanguage('zh-CN')">中文简体</button>
+        <button class="language-btn" data-lang="zh-TW" onclick="switchLanguage('zh-TW')">中文繁體</button>
+        <button class="language-btn" data-lang="en" onclick="switchLanguage('en')">English</button>
+        <button class="language-btn" data-lang="ko" onclick="switchLanguage('ko')">한국어</button>
+    </div>
+    
+    <!-- 管理后台入口 -->
+    <div class="admin-panel-entry" onclick="openAdminPanel()">
+        ⚙️ 管理后台
+    </div>
+
+    <header class="topbar">
+        <h1 data-i18n="app_title">QuantMatrix AI</h1>
+        <nav>
+            <span class="nav-left">
+                <a href="index.html" data-i18n="nav_home">首页</a>
+                <a href="signals.html" data-i18n="nav_signals">交易信号</a>
+                <a href="strategies.html" data-i18n="nav_strategies">策略中心</a>
+                <a href="assets.html" data-i18n="nav_assets">资产管理</a>
+                <a href="wallet-copy-enhanced.html" data-i18n="nav_wallet_copy">钱包跟单</a>
+                <a href="market.html" data-i18n="nav_klines">行情</a>
+                <a href="backtest.html" data-i18n="nav_backtest">策略回测</a>
+            </span>
+            <button id="global-theme-toggle" class="btn" data-i18n="theme">主题</button>
+            <span id="nav-auth" class="nav-auth"></span>
+        </nav>
+    </header>
+    
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <div style="font-size: 18px; font-weight: 600;" data-i18n="connecting_wallet">正在连接钱包...</div>
+        <div style="margin-top: 10px; opacity: 0.8;" data-i18n="please_wait">请稍候</div>
+    </div>
+    
+    <div class="wallet-copy-container">
+        <!-- 页面头部 -->
+        <div class="wallet-header">
+            <div>
+                <h1>🔌 <span data-i18n="wallet_copy_title">钱包跟单</span></h1>
+                <p style="margin: 10px 0 0 0; opacity: 0.9; font-size: 1.1rem;" data-i18n="wallet_copy_subtitle">智能跟单顶级交易员，自动化复制收益策略</p>
+            </div>
+            <div class="wallet-connection">
+                <div class="wallet-status" id="wallet-status">
+                    <div class="status-indicator" id="status-indicator"></div>
+                    <span id="wallet-status-text" data-i18n="wallet_not_connected">未连接钱包</span>
+                </div>
+                <button class="btn btn-primary" onclick="connectWallet()" data-i18n="connect_wallet">连接钱包</button>
+                <button class="btn btn-secondary" onclick="showWalletValidationReport()" style="font-size: 12px;">🔍 <span data-i18n="validation_report">验证报告</span></button>
+                <button class="btn btn-secondary" onclick="window.walletConnectionValidator.showValidationReport()" style="font-size: 12px;">🔧 <span data-i18n="connection_validation">连接验证</span></button>
+            </div>
+        </div>
+        
+        <!-- 钱包类型选择 -->
+        <div class="wallet-panel">
+            <div class="panel-title">
+                <span style="font-size: 24px;">💎</span>
+                <span data-i18n="select_wallet_type">选择钱包类型</span>
+            </div>
+            <div class="wallet-types" id="wallet-types">
+                <div class="wallet-type-card" data-type="metamask" onclick="selectWalletType('metamask')">
+                    <div class="wallet-type-icon">🦊</div>
+                    <div class="wallet-type-name" data-i18n="metamask">MetaMask</div>
+                    <div class="wallet-type-desc" data-i18n="metamask_desc">最流行的以太坊钱包</div>
+                </div>
+                <div class="wallet-type-card" data-type="trustwallet" onclick="selectWalletType('trustwallet')">
+                    <div class="wallet-type-icon">📱</div>
+                    <div class="wallet-type-name" data-i18n="trustwallet">Trust Wallet</div>
+                    <div class="wallet-type-desc" data-i18n="trustwallet_desc">安全的多链钱包</div>
+                </div>
+                <div class="wallet-type-card" data-type="binance" onclick="selectWalletType('binance')">
+                    <div class="wallet-type-icon">💰</div>
+                    <div class="wallet-type-name" data-i18n="binance_wallet">Binance Wallet</div>
+                    <div class="wallet-type-desc" data-i18n="binance_wallet_desc">币安官方钱包</div>
+                </div>
+                <div class="wallet-type-card" data-type="phantom" onclick="selectWalletType('phantom')">
+                    <div class="wallet-type-icon">👻</div>
+                    <div class="wallet-type-name" data-i18n="phantom">Phantom</div>
+                    <div class="wallet-type-desc" data-i18n="phantom_desc">Solana生态钱包</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 我的钱包 -->
+        <div class="wallet-grid">
+            <div class="wallet-panel">
+                <div class="panel-title">
+                    <span style="font-size: 24px;">💼</span>
+                    <span data-i18n="my_wallet">我的钱包</span>
+                    <button class="btn btn-secondary" style="margin-left: auto; font-size: 12px;" onclick="addWallet()">➕ <span data-i18n="add_wallet">添加钱包</span></button>
+                </div>
+                <div class="wallet-list" id="wallet-list">
+                    <div style="text-align: center; padding: 40px; color: #9ca3af;" data-i18n="no_wallet_data">
+                        暂无钱包数据，请先连接钱包
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 跟单统计 -->
+            <div class="wallet-panel">
+                <div class="panel-title">
+                    <span style="font-size: 24px;">📊</span>
+                    <span data-i18n="copy_statistics">跟单统计</span>
+                </div>
+                <div class="trader-stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="total-copying">0</div>
+                        <div class="stat-label" data-i18n="copying_now">正在跟单</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="total-profit">$0</div>
+                        <div class="stat-label" data-i18n="total_profit">累计收益</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="success-rate">0%</div>
+                        <div class="stat-label" data-i18n="success_rate">成功率</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="total-trades">0</div>
+                        <div class="stat-label" data-i18n="copy_trades">跟单交易</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 区块链链上数据排行榜 -->
+        <div class="blockchain-data-panel">
+            <div class="panel-title">
+                <span style="font-size: 24px;">⛓️</span>
+                <span data-i18n="chain_ranking">链上盈亏排行榜</span>
+                <div style="margin-left: auto; display: flex; gap: 10px; align-items: center;">
+                    <div class="blockchain-status connected" id="blockchain-status">
+                        <div class="sync-indicator"></div>
+                        <span id="blockchain-status-text" data-i18n="blockchain_connected">已连接区块链数据</span>
+                    </div>
+                    <button class="btn btn-secondary" style="font-size: 12px;" onclick="refreshChainData()">🔄 <span data-i18n="refresh_chain_data">刷新链上数据</span></button>
+                    <button class="btn btn-primary" style="font-size: 12px;" onclick="toggleAdvancedFilters()">⚙️ <span data-i18n="advanced_filters">高级筛选</span></button>
+                </div>
+            </div>
+            
+            <!-- 高级筛选面板 -->
+            <div class="advanced-filters" id="advanced-filters" style="display: none;">
+                <div class="filter-row">
+                    <div class="filter-group">
+                        <label class="filter-label" data-i18n="min_weekly_trades">最低交易次数/周</label>
+                        <input type="number" class="filter-input" id="min-weekly-trades" placeholder="例如: 5" min="1" value="3">
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label" data-i18n="min_win_rate">最低胜率</label>
+                        <input type="number" class="filter-input" id="min-win-rate" placeholder="例如: 60" min="0" max="100" value="55">
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label" data-i18n="min_sharpe">最低夏普比率</label>
+                        <input type="number" class="filter-input" id="min-sharpe" placeholder="例如: 1.0" step="0.1" value="0.8">
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label" data-i18n="max_drawdown">最大回撤限制</label>
+                        <input type="number" class="filter-input" id="max-drawdown" placeholder="例如: 20" min="0" max="100" value="30">
+                    </div>
+                </div>
+                <div class="filter-row">
+                    <div class="filter-group">
+                        <label class="filter-label" data-i18n="min_profit_factor">最低盈利因子</label>
+                        <input type="number" class="filter-input" id="min-profit-factor" placeholder="例如: 1.2" step="0.1" value="1.1">
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label" data-i18n="data_source">数据源</label>
+                        <select class="filter-select" id="data-source">
+                            <option value="hyperliquid" data-i18n="hyperliquid">Hyperliquid</option>
+                            <option value="edgex" data-i18n="edgex">EdgeX</option>
+                            <option value="lighter" data-i18n="lighter">Lighter</option>
+                            <option value="aster" data-i18n="aster">Aster</option>
+                            <option value="all" data-i18n="all">全部</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label" data-i18n="sort_by">排序方式</label>
+                        <select class="filter-select" id="sort-by">
+                            <option value="total_pnl" data-i18n="total_pnl">总盈亏</option>
+                            <option value="sharpe_ratio" data-i18n="sharpe_ratio">夏普比率</option>
+                            <option value="win_rate" data-i18n="win_rate">胜率</option>
+                            <option value="profit_factor" data-i18n="profit_factor">盈利因子</option>
+                            <option value="weekly_trades" data-i18n="weekly_trades">交易频率</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label" data-i18n="risk_level">风险等级</label>
+                        <select class="filter-select" id="risk-level">
+                            <option value="all" data-i18n="all">全部</option>
+                            <option value="low" data-i18n="low_risk">低风险</option>
+                            <option value="medium" data-i18n="medium_risk">中等风险</option>
+                            <option value="high" data-i18n="high_risk">高风险</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-row">
+                    <button class="btn btn-primary" onclick="applyAdvancedFilters()" data-i18n="apply_filters">应用筛选</button>
+                    <button class="btn btn-secondary" onclick="resetAdvancedFilters()" data-i18n="reset_filters">重置</button>
+                </div>
+            </div>
+            
+            <div id="chain-traders-container">
+                <div class="chain-data-loading">
+                    <div class="loading-spinner-small"></div>
+                    <span data-i18n="loading_chain_data">正在加载链上交易数据...</span>
+                </div>
+            </div>
+            
+            <div class="data-update-time" id="data-update-time" data-i18n="data_update_time">
+                数据更新时间: --
+            </div>
+        </div>
+
+        <!-- 顶级交易员 -->
+        <div class="wallet-panel">
+            <div class="panel-title">
+                <span style="font-size: 24px;">🏆</span>
+                <span data-i18n="top_traders">顶级交易员</span>
+                <div style="margin-left: auto; display: flex; gap: 10px;">
+                    <button class="btn btn-secondary" style="font-size: 12px;" onclick="refreshTraders()">🔄 <span data-i18n="refresh">刷新</span></button>
+                    <select class="copy-amount" style="width: auto; font-size: 12px;" onchange="filterTraders(this.value)">
+                        <option value="all" data-i18n="all_categories">所有类别</option>
+                        <option value="spot" data-i18n="spot_trading">现货交易</option>
+                        <option value="futures" data-i18n="futures_trading">合约交易</option>
+                        <option value="arbitrage" data-i18n="arbitrage_trading">套利交易</option>
+                    </select>
+                </div>
+            </div>
+            <div class="copy-trader-grid" id="top-traders">
+                <!-- 动态生成顶级交易员卡片 -->
+            </div>
+        </div>
+        
+        <!-- 正在跟单 -->
+        <div class="copying-traders">
+            <div class="panel-title">
+                <span style="font-size: 24px;">🔄</span>
+                <span data-i18n="copying_now">正在跟单</span>
+                <button class="btn btn-primary" style="margin-left: auto; font-size: 12px;" onclick="manageAllCopying()">⚙️ <span data-i18n="batch_manage">批量管理</span></button>
+            </div>
+            <div class="copying-list" id="copying-traders">
+                <div style="text-align: center; padding: 40px; color: #9ca3af;" data-i18n="no_copying_traders">
+                    暂未跟单任何交易员
+                </div>
+            </div>
+        </div>
+        
+        <!-- 收益图表 -->
+        <div class="performance-chart">
+            <div class="panel-title">
+                <span style="font-size: 24px;">📈</span>
+                <span data-i18n="copy_performance_chart">跟单收益曲线</span>
+                <div style="margin-left: auto; display: flex; gap: 10px;">
+                    <button class="btn btn-secondary" style="font-size: 12px;" onclick="changeTimeframe('1D')">1<span data-i18n="day">天</span></button>
+                    <button class="btn btn-secondary" style="font-size: 12px;" onclick="changeTimeframe('1W')">1<span data-i18n="week">周</span></button>
+                    <button class="btn btn-secondary active" style="font-size: 12px;" onclick="changeTimeframe('1M')">1<span data-i18n="month">月</span></button>
+                    <button class="btn btn-secondary" style="font-size: 12px;" onclick="changeTimeframe('3M')">3<span data-i18n="months">月</span></button>
+                </div>
+            </div>
+            <canvas id="performance-canvas"></canvas>
+        </div>
+    </div>
+    
+    <!-- 管理后台模态框 -->
+    <div class="admin-modal" id="admin-modal">
+        <div class="admin-panel">
+            <div class="admin-header">
+                <h2 data-i18n="admin_panel">管理后台</h2>
+                <button class="btn btn-secondary" onclick="closeAdminPanel()" data-i18n="close">关闭</button>
+            </div>
+            
+            <div class="admin-tabs">
+                <div class="admin-tab active" onclick="switchAdminTab('dashboard')" data-i18n="dashboard">仪表板</div>
+                <div class="admin-tab" onclick="switchAdminTab('users')" data-i18n="user_management">用户管理</div>
+                <div class="admin-tab" onclick="switchAdminTab('system')" data-i18n="system_config">系统配置</div>
+                <div class="admin-tab" onclick="switchAdminTab('statistics')" data-i18n="statistics">统计数据</div>
+                <div class="admin-tab" onclick="switchAdminTab('language')" data-i18n="language_config">语言配置</div>
+            </div>
+            
+            <!-- 仪表板 -->
+            <div class="admin-content active" id="dashboard-tab">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-users">0</div>
+                        <div class="stat-label" data-i18n="total_users">总用户数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="active-copying">0</div>
+                        <div class="stat-label" data-i18n="active_copying">活跃跟单</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-volume">$0</div>
+                        <div class="stat-label" data-i18n="total_volume">总交易量</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="system-status">正常</div>
+                        <div class="stat-label" data-i18n="system_status">系统状态</div>
+                    </div>
+                </div>
+                
+                <div class="config-panel">
+                    <h3 data-i18n="quick_actions">快速操作</h3>
+                    <div style="display: flex; gap: 10px; margin-top: 15px;">
+                        <button class="btn btn-primary" onclick="refreshSystemData()" data-i18n="refresh_data">刷新数据</button>
+                        <button class="btn btn-secondary" onclick="exportUserData()" data-i18n="export_user_data">导出用户数据</button>
+                        <button class="btn btn-warning" onclick="clearCache()" data-i18n="clear_cache">清除缓存</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 用户管理 -->
+            <div class="admin-content" id="users-tab">
+                <div class="config-panel">
+                    <h3 data-i18n="user_list">用户列表</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="user_id">用户ID</th>
+                                <th data-i18n="wallet_address">钱包地址</th>
+                                <th data-i18n="copying_count">跟单数量</th>
+                                <th data-i18n="total_profit">总收益</th>
+                                <th data-i18n="status">状态</th>
+                                <th data-i18n="actions">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-table-body">
+                            <!-- 动态生成用户数据 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- 系统配置 -->
+            <div class="admin-content" id="system-tab">
+                <div class="config-panel">
+                    <h3 data-i18n="system_settings">系统设置</h3>
+                    <div class="config-item">
+                        <span class="config-label" data-i18n="min_copy_amount">最小跟单金额 (USDT)</span>
+                        <input type="number" class="config-input" id="min-copy-amount" value="100" onchange="updateSystemConfig('min_copy_amount', this.value)">
+                    </div>
+                    <div class="config-item">
+                        <span class="config-label" data-i18n="max_copy_amount">最大跟单金额 (USDT)</span>
+                        <input type="number" class="config-input" id="max-copy-amount" value="10000" onchange="updateSystemConfig('max_copy_amount', this.value)">
+                    </div>
+                    <div class="config-item">
+                        <span class="config-label" data-i18n="copy_fee_rate">跟单手续费率 (%)</span>
+                        <input type="number" class="config-input" id="copy-fee-rate" value="0.5" step="0.1" onchange="updateSystemConfig('copy_fee_rate', this.value)">
+                    </div>
+                    <div class="config-item">
+                        <span class="config-label" data-i18n="auto_stop_loss">自动止损 (%)</span>
+                        <input type="number" class="config-input" id="auto-stop-loss" value="20" onchange="updateSystemConfig('auto_stop_loss', this.value)">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 统计数据 -->
+            <div class="admin-content" id="statistics-tab">
+                <div class="config-panel">
+                    <h3 data-i18n="copy_trading_stats">跟单交易统计</h3>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value" id="total-copy-trades">0</div>
+                            <div class="stat-label" data-i18n="total_copy_trades">总跟单交易</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="success-copy-trades">0</div>
+                            <div class="stat-label" data-i18n="successful_trades">成功交易</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="failed-copy-trades">0</div>
+                            <div class="stat-label" data-i18n="failed_trades">失败交易</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="avg-profit-rate">0%</div>
+                            <div class="stat-label" data-i18n="avg_profit_rate">平均收益率</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 语言配置 -->
+            <div class="admin-content" id="language-tab">
+                <div class="config-panel">
+                    <h3 data-i18n="language_management">语言管理</h3>
+                    <div class="config-item">
+                        <span class="config-label" data-i18n="current_language">当前语言</span>
+                        <select class="config-input" id="admin-language-select" onchange="changeAdminLanguage(this.value)">
+                            <option value="zh-CN" data-i18n="chinese_simplified">中文简体</option>
+                            <option value="zh-TW" data-i18n="chinese_traditional">中文繁體</option>
+                            <option value="en" data-i18n="english">English</option>
+                            <option value="ko" data-i18n="korean">한국어</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 15px;">
+                        <button class="btn btn-primary" onclick="reloadLanguagePacks()" data-i18n="reload_languages">重新加载语言包</button>
+                        <button class="btn btn-secondary" onclick="exportLanguageData()" data-i18n="export_language_data">导出语言数据</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="app.js"></script>
+    <script src="wallet-functions.js"></script>
+    <script>
+        // 全局变量
+        let walletConnected = false;
+        let selectedWalletType = null;
+        let walletData = [];
+        let topTraders = [];
+        let copyingTraders = [];
+        let currentTimeframe = '1M';
+        let currentLanguage = 'zh-CN';
+        let systemConfig = {};
+        
+        // 区块链数据相关变量
+        let chainTraders = [];
+        let blockchainConnected = false;
+        let currentFilters = {
+            minWeeklyTrades: 3,
+            minWinRate: 55,
+            minSharpe: 0.8,
+            maxDrawdown: 30,
+            minProfitFactor: 1.1,
+            dataSource: 'all',
+            sortBy: 'total_pnl',
+            riskLevel: 'all'
+        };
+        
+        // 多语言翻译数据
+        const translations = {
+            'zh-CN': {
+                app_title: 'QuantMatrix AI',
+                nav_home: '首页',
+                nav_signals: '交易信号',
+                nav_strategies: '策略中心',
+                nav_assets: '资产管理',
+                nav_wallet_copy: '钱包跟单',
+                nav_klines: '行情',
+                nav_backtest: '策略回测',
+                theme: '主题',
+                connecting_wallet: '正在连接钱包...',
+                please_wait: '请稍候',
+                wallet_copy_title: '钱包跟单',
+                wallet_copy_subtitle: '智能跟单顶级交易员，自动化复制收益策略',
+                wallet_not_connected: '未连接钱包',
+                connect_wallet: '连接钱包',
+                validation_report: '验证报告',
+                connection_validation: '连接验证',
+                select_wallet_type: '选择钱包类型',
+                metamask: 'MetaMask',
+                metamask_desc: '最流行的以太坊钱包',
+                trustwallet: 'Trust Wallet',
+                trustwallet_desc: '安全的多链钱包',
+                binance_wallet: 'Binance Wallet',
+                binance_wallet_desc: '币安官方钱包',
+                phantom: 'Phantom',
+                phantom_desc: 'Solana生态钱包',
+                my_wallet: '我的钱包',
+                add_wallet: '添加钱包',
+                no_wallet_data: '暂无钱包数据，请先连接钱包',
+                copy_statistics: '跟单统计',
+                copying_now: '正在跟单',
+                total_profit: '累计收益',
+                success_rate: '成功率',
+                copy_trades: '跟单交易',
+                chain_ranking: '链上盈亏排行榜',
+                blockchain_connected: '已连接区块链数据',
+                refresh_chain_data: '刷新链上数据',
+                advanced_filters: '高级筛选',
+                min_weekly_trades: '最低交易次数/周',
+                min_win_rate: '最低胜率',
+                min_sharpe: '最低夏普比率',
+                max_drawdown: '最大回撤限制',
+                min_profit_factor: '最低盈利因子',
+                data_source: '数据源',
+                sort_by: '排序方式',
+                risk_level: '风险等级',
+                all: '全部',
+                hyperliquid: 'Hyperliquid',
+                edgex: 'EdgeX',
+                lighter: 'Lighter',
+                aster: 'Aster',
+                apply_filters: '应用筛选',
+                reset_filters: '重置',
+                loading_chain_data: '正在加载链上交易数据...',
+                data_update_time: '数据更新时间',
+                top_traders: '顶级交易员',
+                refresh: '刷新',
+                all_categories: '所有类别',
+                spot_trading: '现货交易',
+                futures_trading: '合约交易',
+                arbitrage_trading: '套利交易',
+                batch_manage: '批量管理',
+                no_copying_traders: '暂未跟单任何交易员',
+                copy_performance_chart: '跟单收益曲线',
+                day: '天',
+                week: '周',
+                month: '月',
+                months: '月',
+                admin_panel: '管理后台',
+                close: '关闭',
+                dashboard: '仪表板',
+                user_management: '用户管理',
+                system_config: '系统配置',
+                statistics: '统计数据',
+                language_config: '语言配置',
+                total_users: '总用户数',
+                active_copying: '活跃跟单',
+                total_volume: '总交易量',
+                system_status: '系统状态',
+                quick_actions: '快速操作',
+                refresh_data: '刷新数据',
+                export_user_data: '导出用户数据',
+                clear_cache: '清除缓存',
+                user_list: '用户列表',
+                user_id: '用户ID',
+                wallet_address: '钱包地址',
+                copying_count: '跟单数量',
+                status: '状态',
+                actions: '操作',
+                system_settings: '系统设置',
+                min_copy_amount: '最小跟单金额 (USDT)',
+                max_copy_amount: '最大跟单金额 (USDT)',
+                copy_fee_rate: '跟单手续费率 (%)',
+                auto_stop_loss: '自动止损 (%)',
+                copy_trading_stats: '跟单交易统计',
+                total_copy_trades: '总跟单交易',
+                successful_trades: '成功交易',
+                failed_trades: '失败交易',
+                avg_profit_rate: '平均收益率',
+                language_management: '语言管理',
+                current_language: '当前语言',
+                chinese_simplified: '中文简体',
+                chinese_traditional: '中文繁體',
+                english: 'English',
+                korean: '한국어',
+                reload_languages: '重新加载语言包',
+                export_language_data: '导出语言数据',
+                normal_copy: '正向跟单',
+                reverse_copy: '反向跟单',
+                copy_type: '跟单类型',
+                start_copying: '开始跟单',
+                view_details: '查看详情',
+                pause: '暂停',
+                resume: '继续',
+                stop: '停止',
+                chain_details: '链上详情',
+                low_risk: '低风险',
+                medium_risk: '中等风险',
+                high_risk: '高风险',
+                excellent: '优秀',
+                good: '良好',
+                average: '一般',
+                poor: '较差',
+                address_copied: '地址已复制到剪贴板',
+                copy_address: '点击复制地址',
+                chain_query_success: '链上查询成功',
+                chain_query_failed: '链上查询失败',
+                forward_copy: '正向跟单',
+                reverse_copy: '反向跟单',
+                select_copy_type: '请选择跟单类型',
+                copy_amount_required: '请输入跟单金额',
+                insufficient_balance: '余额不足',
+                copy_started: '跟单已开始',
+                copy_paused: '跟单已暂停',
+                copy_resumed: '跟单已继续',
+                copy_stopped: '跟单已停止',
+                validate_performance: '验证性能',
+                chain_address: '链上地址',
+                verified: '已验证',
+                unverified: '未验证',
+                last_trade: '最后交易',
+                just_now: '刚刚',
+                minutes_ago: '分钟前',
+                hours_ago: '小时前',
+                days_ago: '天前'
+            },
+            'zh-TW': {
+                app_title: 'QuantMatrix AI',
+                nav_home: '首頁',
+                nav_signals: '交易信號',
+                nav_strategies: '策略中心',
+                nav_assets: '資產管理',
+                nav_wallet_copy: '錢包跟單',
+                nav_klines: '行情',
+                nav_backtest: '策略回測',
+                theme: '主題',
+                connecting_wallet: '正在連接錢包...',
+                please_wait: '請稍候',
+                wallet_copy_title: '錢包跟單',
+                wallet_copy_subtitle: '智能跟單頂級交易員，自動化複製收益策略',
+                wallet_not_connected: '未連接錢包',
+                connect_wallet: '連接錢包',
+                validation_report: '驗證報告',
+                connection_validation: '連接驗證',
+                select_wallet_type: '選擇錢包類型',
+                metamask: 'MetaMask',
+                metamask_desc: '最流行的以太坊錢包',
+                trustwallet: 'Trust Wallet',
+                trustwallet_desc: '安全的多鏈錢包',
+                binance_wallet: 'Binance Wallet',
+                binance_wallet_desc: '幣安官方錢包',
+                phantom: 'Phantom',
+                phantom_desc: 'Solana生態錢包',
+                my_wallet: '我的錢包',
+                add_wallet: '添加錢包',
+                no_wallet_data: '暫無錢包數據，請先連接錢包',
+                copy_statistics: '跟單統計',
+                copying_now: '正在跟單',
+                total_profit: '累計收益',
+                success_rate: '成功率',
+                copy_trades: '跟單交易',
+                chain_ranking: '鏈上盈虧排行榜',
+                blockchain_connected: '已連接區塊鏈數據',
+                refresh_chain_data: '刷新鏈上數據',
+                advanced_filters: '高級篩選',
+                min_weekly_trades: '最低交易次數/周',
+                min_win_rate: '最低勝率',
+                min_sharpe: '最低夏普比率',
+                max_drawdown: '最大回撤限制',
+                min_profit_factor: '最低盈利因子',
+                data_source: '數據源',
+                sort_by: '排序方式',
+                risk_level: '風險等級',
+                all: '全部',
+                hyperliquid: 'Hyperliquid',
+                edgex: 'EdgeX',
+                lighter: 'Lighter',
+                aster: 'Aster',
+                apply_filters: '應用篩選',
+                reset_filters: '重置',
+                loading_chain_data: '正在加載鏈上交易數據...',
+                data_update_time: '數據更新時間',
+                top_traders: '頂級交易員',
+                refresh: '刷新',
+                all_categories: '所有類別',
+                spot_trading: '現貨交易',
+                futures_trading: '合約交易',
+                arbitrage_trading: '套利交易',
+                batch_manage: '批量管理',
+                no_copying_traders: '暫未跟單任何交易員',
+                copy_performance_chart: '跟單收益曲線',
+                day: '天',
+                week: '周',
+                month: '月',
+                months: '月',
+                admin_panel: '管理後台',
+                close: '關閉',
+                dashboard: '儀表板',
+                user_management: '用戶管理',
+                system_config: '系統配置',
+                statistics: '統計數據',
+                language_config: '語言配置',
+                total_users: '總用戶數',
+                active_copying: '活躍跟單',
+                total_volume: '總交易量',
+                system_status: '系統狀態',
+                quick_actions: '快速操作',
+                refresh_data: '刷新數據',
+                export_user_data: '導出用戶數據',
+                clear_cache: '清除緩存',
+                user_list: '用戶列表',
+                user_id: '用戶ID',
+                wallet_address: '錢包地址',
+                copying_count: '跟單數量',
+                status: '狀態',
+                actions: '操作',
+                system_settings: '系統設置',
+                min_copy_amount: '最小跟單金額 (USDT)',
+                max_copy_amount: '最大跟單金額 (USDT)',
+                copy_fee_rate: '跟單手續費率 (%)',
+                auto_stop_loss: '自動止損 (%)',
+                copy_trading_stats: '跟單交易統計',
+                total_copy_trades: '總跟單交易',
+                successful_trades: '成功交易',
+                failed_trades: '失敗交易',
+                avg_profit_rate: '平均收益率',
+                language_management: '語言管理',
+                current_language: '當前語言',
+                chinese_simplified: '中文简体',
+                chinese_traditional: '中文繁體',
+                english: 'English',
+                korean: '한국어',
+                reload_languages: '重新加載語言包',
+                export_language_data: '導出語言數據',
+                normal_copy: '正向跟單',
+                reverse_copy: '反向跟單',
+                copy_type: '跟單類型',
+                start_copying: '開始跟單',
+                view_details: '查看詳情',
+                pause: '暫停',
+                resume: '繼續',
+                stop: '停止',
+                chain_details: '鏈上詳情',
+                low_risk: '低風險',
+                medium_risk: '中等風險',
+                high_risk: '高風險',
+                excellent: '優秀',
+                good: '良好',
+                average: '一般',
+                poor: '較差',
+                address_copied: '地址已復制到剪貼板',
+                copy_address: '點擊復制地址',
+                chain_query_success: '鏈上查詢成功',
+                chain_query_failed: '鏈上查詢失敗',
+                forward_copy: '正向跟單',
+                reverse_copy: '反向跟單',
+                select_copy_type: '請選擇跟單類型',
+                copy_amount_required: '請輸入跟單金額',
+                insufficient_balance: '餘額不足',
+                copy_started: '跟單已開始',
+                copy_paused: '跟單已暫停',
+                copy_resumed: '跟單已繼續',
+                copy_stopped: '跟單已停止',
+                validate_performance: '驗證性能',
+                chain_address: '鏈上地址',
+                verified: '已驗證',
+                unverified: '未驗證',
+                last_trade: '最後交易',
+                just_now: '剛剛',
+                minutes_ago: '分鐘前',
+                hours_ago: '小時前',
+                days_ago: '天前'
+            },
+            'en': {
+                app_title: 'QuantMatrix AI',
+                nav_home: 'Home',
+                nav_signals: 'Trading Signals',
+                nav_strategies: 'Strategy Center',
+                nav_assets: 'Asset Management',
+                nav_wallet_copy: 'Wallet Copy',
+                nav_klines: 'Market',
+                nav_backtest: 'Strategy Backtest',
+                theme: 'Theme',
+                connecting_wallet: 'Connecting Wallet...',
+                please_wait: 'Please wait',
+                wallet_copy_title: 'Wallet Copy Trading',
+                wallet_copy_subtitle: 'Intelligent copy trading of top traders, automated profit strategy replication',
+                wallet_not_connected: 'Wallet Not Connected',
+                connect_wallet: 'Connect Wallet',
+                validation_report: 'Validation Report',
+                connection_validation: 'Connection Validation',
+                select_wallet_type: 'Select Wallet Type',
+                metamask: 'MetaMask',
+                metamask_desc: 'Most popular Ethereum wallet',
+                trustwallet: 'Trust Wallet',
+                trustwallet_desc: 'Secure multi-chain wallet',
+                binance_wallet: 'Binance Wallet',
+                binance_wallet_desc: 'Binance official wallet',
+                phantom: 'Phantom',
+                phantom_desc: 'Solana ecosystem wallet',
+                my_wallet: 'My Wallet',
+                add_wallet: 'Add Wallet',
+                no_wallet_data: 'No wallet data, please connect wallet first',
+                copy_statistics: 'Copy Trading Statistics',
+                copying_now: 'Copying Now',
+                total_profit: 'Total Profit',
+                success_rate: 'Success Rate',
+                copy_trades: 'Copy Trades',
+                chain_ranking: 'On-Chain Profit Ranking',
+                blockchain_connected: 'Blockchain Data Connected',
+                refresh_chain_data: 'Refresh On-Chain Data',
+                advanced_filters: 'Advanced Filters',
+                min_weekly_trades: 'Min Weekly Trades',
+                min_win_rate: 'Min Win Rate',
+                min_sharpe: 'Min Sharpe Ratio',
+                max_drawdown: 'Max Drawdown Limit',
+                min_profit_factor: 'Min Profit Factor',
+                data_source: 'Data Source',
+                sort_by: 'Sort By',
+                risk_level: 'Risk Level',
+                all: 'All',
+                hyperliquid: 'Hyperliquid',
+                edgex: 'EdgeX',
+                lighter: 'Lighter',
+                aster: 'Aster',
+                apply_filters: 'Apply Filters',
+                reset_filters: 'Reset',
+                loading_chain_data: 'Loading on-chain trading data...',
+                data_update_time: 'Data Update Time',
+                top_traders: 'Top Traders',
+                refresh: 'Refresh',
+                all_categories: 'All Categories',
+                spot_trading: 'Spot Trading',
+                futures_trading: 'Futures Trading',
+                arbitrage_trading: 'Arbitrage Trading',
+                batch_manage: 'Batch Management',
+                no_copying_traders: 'No copying traders yet',
+                copy_performance_chart: 'Copy Performance Chart',
+                day: 'Day',
+                week: 'Week',
+                month: 'Month',
+                months: 'Months',
+                admin_panel: 'Admin Panel',
+                close: 'Close',
+                dashboard: 'Dashboard',
+                user_management: 'User Management',
+                system_config: 'System Config',
+                statistics: 'Statistics',
+                language_config: 'Language Config',
+                total_users: 'Total Users',
+                active_copying: 'Active Copying',
+                total_volume: 'Total Volume',
+                system_status: 'System Status',
+                quick_actions: 'Quick Actions',
+                refresh_data: 'Refresh Data',
+                export_user_data: 'Export User Data',
+                clear_cache: 'Clear Cache',
+                user_list: 'User List',
+                user_id: 'User ID',
+                wallet_address: 'Wallet Address',
+                copying_count: 'Copying Count',
+                status: 'Status',
+                actions: 'Actions',
+                system_settings: 'System Settings',
+                min_copy_amount: 'Min Copy Amount (USDT)',
+                max_copy_amount: 'Max Copy Amount (USDT)',
+                copy_fee_rate: 'Copy Fee Rate (%)',
+                auto_stop_loss: 'Auto Stop Loss (%)',
+                copy_trading_stats: 'Copy Trading Statistics',
+                total_copy_trades: 'Total Copy Trades',
+                successful_trades: 'Successful Trades',
+                failed_trades: 'Failed Trades',
+                avg_profit_rate: 'Avg Profit Rate',
+                language_management: 'Language Management',
+                current_language: 'Current Language',
+                chinese_simplified: 'Chinese Simplified',
+                chinese_traditional: 'Chinese Traditional',
+                english: 'English',
+                korean: 'Korean',
+                reload_languages: 'Reload Language Packs',
+                export_language_data: 'Export Language Data',
+                normal_copy: 'Normal Copy',
+                reverse_copy: 'Reverse Copy',
+                copy_type: 'Copy Type',
+                start_copying: 'Start Copying',
+                view_details: 'View Details',
+                pause: 'Pause',
+                resume: 'Resume',
+                stop: 'Stop',
+                chain_details: 'Chain Details',
+                low_risk: 'Low Risk',
+                medium_risk: 'Medium Risk',
+                high_risk: 'High Risk',
+                excellent: 'Excellent',
+                good: 'Good',
+                average: 'Average',
+                poor: 'Poor',
+                address_copied: 'Address copied to clipboard',
+                copy_address: 'Click to copy address',
+                chain_query_success: 'On-chain query successful',
+                chain_query_failed: 'On-chain query failed',
+                forward_copy: 'Forward Copy',
+                reverse_copy: 'Reverse Copy',
+                select_copy_type: 'Please select copy type',
+                copy_amount_required: 'Please enter copy amount',
+                insufficient_balance: 'Insufficient balance',
+                copy_started: 'Copy started',
+                copy_paused: 'Copy paused',
+                copy_resumed: 'Copy resumed',
+                copy_stopped: 'Copy stopped',
+                validate_performance: 'Validate Performance',
+                chain_address: 'Chain Address',
+                verified: 'Verified',
+                unverified: 'Unverified',
+                last_trade: 'Last Trade',
+                just_now: 'Just now',
+                minutes_ago: 'minutes ago',
+                hours_ago: 'hours ago',
+                days_ago: 'days ago'
+            },
+            'ko': {
+                app_title: 'QuantMatrix AI',
+                nav_home: '홈',
+                nav_signals: '거래 신호',
+                nav_strategies: '전략 센터',
+                nav_assets: '자산 관리',
+                nav_wallet_copy: '지갑 복사',
+                nav_klines: '마켓',
+                nav_backtest: '전략 백테스트',
+                theme: '테마',
+                connecting_wallet: '지갑 연결 중...',
+                please_wait: '잠시만 기다려주세요',
+                wallet_copy_title: '지갑 복사 거래',
+                wallet_copy_subtitle: '최고 트레이더들의 지능형 복사 거래, 자동화된 수익 전략 복제',
+                wallet_not_connected: '지갑 미연결',
+                connect_wallet: '지갑 연결',
+                validation_report: '검증 보고서',
+                connection_validation: '연결 검증',
+                select_wallet_type: '지갑 유형 선택',
+                metamask: 'MetaMask',
+                metamask_desc: '가장 인기 있는 이더리움 지갑',
+                trustwallet: 'Trust Wallet',
+                trustwallet_desc: '안전한 멀티체인 지갑',
+                binance_wallet: 'Binance Wallet',
+                binance_wallet_desc: '바이낸스 공식 지갑',
+                phantom: 'Phantom',
+                phantom_desc: '솔라나 생태계 지갑',
+                my_wallet: '내 지갑',
+                add_wallet: '지갑 추가',
+                no_wallet_data: '지갑 데이터 없음, 먼저 지갑을 연결하세요',
+                copy_statistics: '복사 거래 통계',
+                copying_now: '지금 복사 중',
+                total_profit: '총 수익',
+                success_rate: '성공률',
+                copy_trades: '복사 거래',
+                chain_ranking: '온체인 수익 순위',
+                blockchain_connected: '블록체인 데이터 연결됨',
+                refresh_chain_data: '온체인 데이터 새로고침',
+                advanced_filters: '고급 필터',
+                min_weekly_trades: '최소 주간 거래',
+                min_win_rate: '최소 승률',
+                min_sharpe: '최소 샤프 비율',
+                max_drawdown: '최대 손실 제한',
+                min_profit_factor: '최소 수익 요인',
+                data_source: '데이터 소스',
+                sort_by: '정렬 방식',
+                risk_level: '위험 수준',
+                all: '전체',
+                hyperliquid: 'Hyperliquid',
+                edgex: 'EdgeX',
+                lighter: 'Lighter',
+                aster: 'Aster',
+                apply_filters: '필터 적용',
+                reset_filters: '초기화',
+                loading_chain_data: '온체인 거래 데이터 로딩 중...',
+                data_update_time: '데이터 업데이트 시간',
+                top_traders: '최고 트레이더',
+                refresh: '새로고침',
+                all_categories: '모든 카테고리',
+                spot_trading: '현물 거래',
+                futures_trading: '선물 거래',
+                arbitrage_trading: '차익 거래',
+                batch_manage: '일괄 관리',
+                no_copying_traders: '아직 복사 중인 트레이더 없음',
+                copy_performance_chart: '복사 성과 차트',
+                day: '일',
+                week: '주',
+                month: '월',
+                months: '개월',
+                admin_panel: '관리자 패널',
+                close: '닫기',
+                dashboard: '대시보드',
+                user_management: '사용자 관리',
+                system_config: '시스템 설정',
+                statistics: '통계',
+                language_config: '언어 설정',
+                total_users: '총 사용자',
+                active_copying: '활성 복사',
+                total_volume: '총 거래량',
+                system_status: '시스템 상태',
+                quick_actions: '빠른 작업',
+                refresh_data: '데이터 새로고침',
+                export_user_data: '사용자 데이터 내보내기',
+                clear_cache: '캐시 지우기',
+                user_list: '사용자 목록',
+                user_id: '사용자 ID',
+                wallet_address: '지갑 주소',
+                copying_count: '복사 횟수',
+                status: '상태',
+                actions: '작업',
+                system_settings: '시스템 설정',
+                min_copy_amount: '최소 복사 금액 (USDT)',
+                max_copy_amount: '최대 복사 금액 (USDT)',
+                copy_fee_rate: '복사 수수료율 (%)',
+                auto_stop_loss: '자동 손절 (%)',
+                copy_trading_stats: '복사 거래 통계',
+                total_copy_trades: '총 복사 거래',
+                successful_trades: '성공 거래',
+                failed_trades: '실패 거래',
+                avg_profit_rate: '평균 수익률',
+                language_management: '언어 관리',
+                current_language: '현재 언어',
+                chinese_simplified: '중국어 간체',
+                chinese_traditional: '중국어 번체',
+                english: 'English',
+                korean: '한국어',
+                reload_languages: '언어 팩 다시 로드',
+                export_language_data: '언어 데이터 내보내기',
+                normal_copy: '정방향 복사',
+                reverse_copy: '역방향 복사',
+                copy_type: '복사 유형',
+                start_copying: '복사 시작',
+                view_details: '상세 보기',
+                pause: '일시정지',
+                resume: '재개',
+                stop: '중지',
+                chain_details: '온체인 상세',
+                low_risk: '낮은 위험',
+                medium_risk: '중간 위험',
+                high_risk: '높은 위험',
+                excellent: '우수',
+                good: '좋음',
+                average: '보통',
+                poor: '나쁨',
+                address_copied: '주소가 클립보드에 복사되었습니다',
+                copy_address: '주소 복사 클릭',
+                chain_query_success: '온체인 쿼리 성공',
+                chain_query_failed: '온체인 쿼리 실패',
+                forward_copy: '정방향 복사',
+                reverse_copy: '역방향 복사',
+                select_copy_type: '복사 유형을 선택하세요',
+                copy_amount_required: '복사 금액을 입력하세요',
+                insufficient_balance: '잔액 부족',
+                copy_started: '복사가 시작되었습니다',
+                copy_paused: '복사가 일시정지되었습니다',
+                copy_resumed: '복사가 재개되었습니다',
+                copy_stopped: '복사가 중지되었습니다',
+                validate_performance: '성능 검증',
+                chain_address: '온체인 주소',
+                verified: '검증됨',
+                unverified: '미검증',
+                last_trade: '마지막 거래',
+                just_now: '방금',
+                minutes_ago: '분 전',
+                hours_ago: '시간 전',
+                days_ago: '일 전'
+            }
+        };
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeWalletPage();
+            updateTime();
+            setInterval(updateTime, 1000);
+            loadSystemConfig();
+        });
+        
+        // API基础配置
+        const API_BASE_URL = '/api';
+        
+        // 全局状态管理
+        let currentWallet = null;
+        let connectedWallets = [];
+        let copyTrades = [];
+        let traders = [];
+        
+        // 多语言切换
+        function switchLanguage(lang) {
+            currentLanguage = lang;
+            updateUIText();
+            localStorage.setItem('language', lang);
+        }
+        
+        // 更新UI文本
+        function updateUIText() {
+            const translations = languagePacks[currentLanguage];
+            if (!translations) return;
+            
+            // 更新页面标题和导航
+            document.title = translations.app_title;
+            
+            // 更新所有带有data-i18n属性的元素
+            document.querySelectorAll('[data-i18n]').forEach(element => {
+                const key = element.getAttribute('data-i18n');
+                if (translations[key]) {
+                    if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+                        element.placeholder = translations[key];
+                    } else {
+                        element.textContent = translations[key];
+                    }
+                }
+            });
+            
+            // 更新语言选择器
+            const langSelector = document.getElementById('languageSelector');
+            if (langSelector) {
+                langSelector.value = currentLanguage;
+            }
+            
+            // 更新当前语言显示
+            const currentLangDisplay = document.getElementById('currentLanguageDisplay');
+            if (currentLangDisplay) {
+                const langNames = {
+                    'zh-CN': translations.chinese_simplified,
+                    'zh-TW': translations.chinese_traditional,
+                    'en': translations.english,
+                    'ko': translations.korean
+                };
+                currentLangDisplay.textContent = langNames[currentLanguage] || currentLanguage;
+            }
+        }
+        
+        // 初始化钱包页面
+        function initializeWalletPage() {
+            // 加载保存的语言设置
+            const savedLang = localStorage.getItem('language') || 'zh-CN';
+            switchLanguage(savedLang);
+            
+            // 绑定事件监听器
+            bindEventListeners();
+            
+            // 加载初始数据
+            loadTraders();
+            loadCopyTrades();
+            
+            // 检查已连接的钱包
+            checkConnectedWallets();
+        }
+        
+        // 绑定事件监听器
+        function bindEventListeners() {
+            // 语言切换
+            const langSelector = document.getElementById('languageSelector');
+            if (langSelector) {
+                langSelector.addEventListener('change', (e) => switchLanguage(e.target.value));
+            }
+            
+            // 钱包连接
+            const connectWalletBtn = document.getElementById('connectWalletBtn');
+            if (connectWalletBtn) {
+                connectWalletBtn.addEventListener('click', showWalletConnectionModal);
+            }
+            
+            // 管理后台
+            const adminPanelBtn = document.getElementById('adminPanelBtn');
+            if (adminPanelBtn) {
+                adminPanelBtn.addEventListener('click', showAdminPanel);
+            }
+            
+            // 链上数据刷新
+            const refreshChainBtn = document.getElementById('refreshChainBtn');
+            if (refreshChainBtn) {
+                refreshChainBtn.addEventListener('click', refreshChainData);
+            }
+            
+            // 筛选器
+            const applyFiltersBtn = document.getElementById('applyFiltersBtn');
+            if (applyFiltersBtn) {
+                applyFiltersBtn.addEventListener('click', applyTradersFilter);
+            }
+            
+            const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+            if (resetFiltersBtn) {
+                resetFiltersBtn.addEventListener('click', resetTradersFilter);
+            }
+        }
+        
+        // 显示钱包连接模态框
+        function showWalletConnectionModal() {
+            const modal = document.getElementById('walletConnectionModal');
+            if (modal) {
+                modal.style.display = 'block';
+            }
+        }
+        
+        // 连接钱包
+        async function connectWallet(walletType) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/wallet/connect`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        wallet_type: walletType,
+                        chain: 'ethereum' // 默认链
+                    })
+                });
+                
+                const result = await response.json();
+                if (response.ok && result.success) {
+                    currentWallet = result.wallet;
+                    connectedWallets.push(result.wallet);
+                    updateWalletDisplay();
+                    showNotification('success', getTranslation('wallet_connected'));
+                    
+                    // 关闭模态框
+                    const modal = document.getElementById('walletConnectionModal');
+                    if (modal) {
+                        modal.style.display = 'none';
+                    }
+                    
+                    // 加载钱包数据
+                    loadWalletData(result.wallet.id);
+                } else {
+                    showNotification('error', result.error || getTranslation('connection_failed'));
+                }
+            } catch (error) {
+                console.error('连接钱包失败:', error);
+                showNotification('error', getTranslation('connection_failed'));
+            }
+        }
+        
+        // 断开钱包连接
+        async function disconnectWallet(walletId) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/wallet/disconnect/${walletId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    connectedWallets = connectedWallets.filter(w => w.id !== walletId);
+                    if (currentWallet && currentWallet.id === walletId) {
+                        currentWallet = null;
+                    }
+                    updateWalletDisplay();
+                    showNotification('success', getTranslation('wallet_disconnected'));
+                }
+            } catch (error) {
+                console.error('断开钱包连接失败:', error);
+                showNotification('error', getTranslation('disconnection_failed'));
+            }
+        }
+        
+        // 更新钱包显示
+        function updateWalletDisplay() {
+            const walletDisplay = document.getElementById('walletDisplay');
+            const walletInfo = document.getElementById('walletInfo');
+            
+            if (!currentWallet) {
+                if (walletDisplay) walletDisplay.style.display = 'none';
+                if (walletInfo) walletInfo.style.display = 'none';
+                return;
+            }
+            
+            // 显示钱包信息
+            if (walletDisplay) {
+                walletDisplay.style.display = 'block';
+                const walletAddress = document.getElementById('walletAddress');
+                const walletBalance = document.getElementById('walletBalance');
+                const walletChain = document.getElementById('walletChain');
+                
+                if (walletAddress) walletAddress.textContent = formatAddress(currentWallet.address);
+                if (walletBalance) walletBalance.textContent = `${currentWallet.balance} USDT`;
+                if (walletChain) walletChain.textContent = currentWallet.chain;
+            }
+            
+            if (walletInfo) {
+                walletInfo.style.display = 'block';
+            }
+        }
+        
+        // 加载交易员列表
+        async function loadTraders() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/wallet/traders`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    traders = result.traders;
+                    displayTraders(traders);
+                }
+            } catch (error) {
+                console.error('加载交易员列表失败:', error);
+            }
+        }
+        
+        // 显示交易员
+        function displayTraders(tradersList) {
+            const tradersContainer = document.getElementById('topTraders');
+            if (!tradersContainer) return;
+            
+            tradersContainer.innerHTML = '';
+            
+            tradersList.forEach((trader, index) => {
+                const traderCard = createTraderCard(trader, index + 1);
+                tradersContainer.appendChild(traderCard);
+            });
+        }
+        
+        // 创建交易员卡片
+        function createTraderCard(trader, rank) {
+            const card = document.createElement('div');
+            card.className = 'trader-card';
+            card.innerHTML = `
+                <div class="trader-header">
+                    <div class="trader-rank">#${rank}</div>
+                    <div class="trader-info">
+                        <div class="trader-name">${trader.name}</div>
+                        <div class="trader-address" onclick="queryChainAddress('${trader.address}')" style="cursor: pointer;">
+                            ${formatAddress(trader.address)}
+                            <span class="chain-query-icon" title="${getTranslation('chain_query')}">🔗</span>
+                        </div>
+                    </div>
+                    <div class="trader-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">${getTranslation('total_profit')}:</span>
+                            <span class="stat-value ${trader.total_profit >= 0 ? 'positive' : 'negative'}">
+                                ${trader.total_profit >= 0 ? '+' : ''}${trader.total_profit.toFixed(2)} USDT
+                            </span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">${getTranslation('win_rate')}:</span>
+                            <span class="stat-value">${(trader.win_rate * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">${getTranslation('sharpe_ratio')}:</span>
+                            <span class="stat-value">${trader.sharpe_ratio.toFixed(2)}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="trader-actions">
+                    <button class="btn btn-primary" onclick="showCopyModal('${trader.id}', '${trader.name}', 'normal')">
+                        ${getTranslation('normal_copy')}
+                    </button>
+                    <button class="btn btn-secondary" onclick="showCopyModal('${trader.id}', '${trader.name}', 'reverse')">
+                        ${getTranslation('reverse_copy')}
+                    </button>
+                    <button class="btn btn-outline" onclick="viewTraderDetails('${trader.id}')">
+                        ${getTranslation('view_details')}
+                    </button>
+                </div>
+            `;
+            
+            return card;
+        }
+        
+        // 显示跟单模态框
+        function showCopyModal(traderId, traderName, copyType) {
+            if (!currentWallet) {
+                showNotification('warning', getTranslation('please_connect_wallet'));
+                return;
+            }
+            
+            const modal = document.getElementById('copyTradeModal');
+            if (!modal) return;
+            
+            // 设置模态框数据
+            document.getElementById('copyTraderName').textContent = traderName;
+            document.getElementById('copyTraderId').value = traderId;
+            document.getElementById('copyType').value = copyType;
+            document.getElementById('copyWalletBalance').textContent = 
+                `${getTranslation('available_balance')}: ${currentWallet.balance} USDT`;
+            
+            // 显示模态框
+            modal.style.display = 'block';
+        }
+        
+        // 开始跟单
+        async function startCopyTrade() {
+            const traderId = document.getElementById('copyTraderId').value;
+            const amount = parseFloat(document.getElementById('copyAmount').value);
+            const copyType = document.getElementById('copyType').value;
+            const stopLoss = parseFloat(document.getElementById('stopLoss').value) || 0;
+            const takeProfit = parseFloat(document.getElementById('takeProfit').value) || 0;
+            const maxPositions = parseInt(document.getElementById('maxPositions').value) || 5;
+            const autoCopy = document.getElementById('autoCopy').checked;
+            
+            if (!amount || amount <= 0) {
+                showNotification('warning', getTranslation('copy_amount_required'));
+                return;
+            }
+            
+            if (amount > currentWallet.balance) {
+                showNotification('warning', getTranslation('insufficient_balance'));
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/wallet/copy-trading/start`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        wallet_id: currentWallet.id,
+                        trader_id: traderId,
+                        amount: amount,
+                        copy_type: copyType,
+                        stop_loss: stopLoss,
+                        take_profit: takeProfit,
+                        max_positions: maxPositions,
+                        auto_copy: autoCopy
+                    })
+                });
+                
+                const result = await response.json();
+                if (response.ok && result.success) {
+                    showNotification('success', getTranslation('copy_started'));
+                    
+                    // 关闭模态框
+                    const modal = document.getElementById('copyTradeModal');
+                    if (modal) {
+                        modal.style.display = 'none';
+                    }
+                    
+                    // 刷新跟单列表
+                    loadCopyTrades();
+                    
+                    // 更新钱包余额
+                    loadWalletData(currentWallet.id);
+                } else {
+                    showNotification('error', result.error || getTranslation('copy_start_failed'));
+                }
+            } catch (error) {
+                console.error('开始跟单失败:', error);
+                showNotification('error', getTranslation('copy_start_failed'));
+            }
+        }
+        
+        // 加载跟单列表
+        async function loadCopyTrades() {
+            if (!currentWallet) return;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/wallet/copy-trades/${currentWallet.id}`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    copyTrades = result.copy_trades;
+                    displayCopyTrades(copyTrades);
+                    updateCopyStatistics();
+                }
+            } catch (error) {
+                console.error('加载跟单列表失败:', error);
+            }
+        }
+        
+        // 显示跟单列表
+        function displayCopyTrades(trades) {
+            const container = document.getElementById('copyTradesList');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            if (trades.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p>${getTranslation('no_copying_traders')}</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            trades.forEach(trade => {
+                const tradeCard = createCopyTradeCard(trade);
+                container.appendChild(tradeCard);
+            });
+        }
+        
+        // 创建跟单卡片
+        function createCopyTradeCard(trade) {
+            const card = document.createElement('div');
+            card.className = `copy-trade-card status-${trade.status}`;
+            card.innerHTML = `
+                <div class="trade-header">
+                    <div class="trade-info">
+                        <div class="trader-name">${trade.trader_name}</div>
+                        <div class="trade-type ${trade.copy_type}">
+                            ${getTranslation(trade.copy_type + '_copy')}
+                        </div>
+                    </div>
+                    <div class="trade-status status-${trade.status}">
+                        ${getTranslation('status_' + trade.status)}
+                    </div>
+                </div>
+                <div class="trade-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">${getTranslation('investment')}:</span>
+                        <span class="stat-value">${trade.amount} USDT</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">${getTranslation('profit')}:</span>
+                        <span class="stat-value ${trade.profit >= 0 ? 'positive' : 'negative'}">
+                            ${trade.profit >= 0 ? '+' : ''}${trade.profit.toFixed(2)} USDT
+                        </span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">${getTranslation('profit_rate')}:</span>
+                        <span class="stat-value ${trade.profit_rate >= 0 ? 'positive' : 'negative'}">
+                            ${trade.profit_rate >= 0 ? '+' : ''}${(trade.profit_rate * 100).toFixed(2)}%
+                        </span>
+                    </div>
+                </div>
+                <div class="trade-actions">
+                    ${getTradeActionButtons(trade)}
+                </div>
+            `;
+            
+            return card;
+        }
+        
+        // 获取跟单操作按钮
+        function getTradeActionButtons(trade) {
+            let buttons = '';
+            
+            if (trade.status === 'active') {
+                buttons += `
+                    <button class="btn btn-warning" onclick="pauseCopyTrade('${trade.id}')">
+                        ${getTranslation('pause')}
+                    </button>
+                    <button class="btn btn-danger" onclick="stopCopyTrade('${trade.id}')">
+                        ${getTranslation('stop')}
+                    </button>
+                `;
+            } else if (trade.status === 'paused') {
+                buttons += `
+                    <button class="btn btn-success" onclick="resumeCopyTrade('${trade.id}')">
+                        ${getTranslation('resume')}
+                    </button>
+                    <button class="btn btn-danger" onclick="stopCopyTrade('${trade.id}')">
+                        ${getTranslation('stop')}
+                    </button>
+                `;
+            }
+            
+            buttons += `
+                <button class="btn btn-outline" onclick="viewCopyTradeDetails('${trade.id}')">
+                    ${getTranslation('view_details')}
+                </button>
+            `;
+            
+            return buttons;
+        }
+        
+        // 暂停跟单
+        async function pauseCopyTrade(tradeId) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/wallet/copy-trading/pause/${tradeId}`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    showNotification('success', getTranslation('copy_paused'));
+                    loadCopyTrades();
+                } else {
+                    showNotification('error', getTranslation('operation_failed'));
+                }
+            } catch (error) {
+                console.error('暂停跟单失败:', error);
+                showNotification('error', getTranslation('operation_failed'));
+            }
+        }
+        
+        // 继续跟单
+        async function resumeCopyTrade(tradeId) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/wallet/copy-trading/resume/${tradeId}`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    showNotification('success', getTranslation('copy_resumed'));
+                    loadCopyTrades();
+                } else {
+                    showNotification('error', getTranslation('operation_failed'));
+                }
+            } catch (error) {
+                console.error('继续跟单失败:', error);
+                showNotification('error', getTranslation('operation_failed'));
+            }
+        }
+        
+        // 停止跟单
+        async function stopCopyTrade(tradeId) {
+            if (!confirm(getTranslation('confirm_stop_copy'))) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/wallet/copy-trading/stop/${tradeId}`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    showNotification('success', getTranslation('copy_stopped'));
+                    loadCopyTrades();
+                    loadWalletData(currentWallet.id);
+                } else {
+                    showNotification('error', getTranslation('operation_failed'));
+                }
+            } catch (error) {
+                console.error('停止跟单失败:', error);
+                showNotification('error', getTranslation('operation_failed'));
+            }
+        }
+        
+        // 更新跟单统计
+        function updateCopyStatistics() {
+            if (!copyTrades.length) return;
+            
+            const totalProfit = copyTrades.reduce((sum, trade) => sum + trade.profit, 0);
+            const activeTrades = copyTrades.filter(trade => trade.status === 'active').length;
+            const successRate = copyTrades.filter(trade => trade.profit > 0).length / copyTrades.length;
+            
+            const totalProfitEl = document.getElementById('totalProfit');
+            const activeCopyingEl = document.getElementById('activeCopying');
+            const successRateEl = document.getElementById('successRate');
+            
+            if (totalProfitEl) {
+                totalProfitEl.textContent = `${totalProfit >= 0 ? '+' : ''}${totalProfit.toFixed(2)} USDT`;
+                totalProfitEl.className = totalProfit >= 0 ? 'positive' : 'negative';
+            }
+            
+            if (activeCopyingEl) {
+                activeCopyingEl.textContent = activeTrades;
+            }
+            
+            if (successRateEl) {
+                successRateEl.textContent = `${(successRate * 100).toFixed(1)}%`;
+            }
+        }
+        
+        // 链上地址查询
+        async function queryChainAddress(address) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/wallet/blockchain/query/${address}`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showChainQueryResult(result);
+                    showNotification('success', getTranslation('chain_query_success'));
+                } else {
+                    showNotification('error', getTranslation('chain_query_failed'));
+                }
+            } catch (error) {
+                console.error('链上查询失败:', error);
+                showNotification('error', getTranslation('chain_query_failed'));
+            }
+        }
+        
+        // 显示链上查询结果
+        function showChainQueryResult(data) {
+            const modal = document.getElementById('chainQueryModal');
+            if (!modal) return;
+            
+            // 填充数据
+            document.getElementById('queryAddress').textContent = data.address;
+            document.getElementById('queryBalance').textContent = `${data.balance} USDT`;
+            document.getElementById('queryChain').textContent = data.chain;
+            document.getElementById('queryTransactions').textContent = data.transactions;
+            document.getElementById('queryLastActivity').textContent = formatTimeAgo(data.last_activity);
+            
+            // 显示模态框
+            modal.style.display = 'block';
+        }
+        
+        // 显示管理后台
+        function showAdminPanel() {
+            const modal = document.getElementById('adminPanelModal');
+            if (!modal) return;
+            
+            // 加载管理数据
+            loadAdminDashboard();
+            loadUserList();
+            
+            // 显示模态框
+            modal.style.display = 'block';
+        }
+        
+        // 加载管理后台仪表板数据
+        async function loadAdminDashboard() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/dashboard`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    displayAdminDashboard(result);
+                }
+            } catch (error) {
+                console.error('加载管理后台数据失败:', error);
+            }
+        }
+        
+        // 显示管理后台仪表板
+        function displayAdminDashboard(data) {
+            const totalUsersEl = document.getElementById('adminTotalUsers');
+            const activeCopyingEl = document.getElementById('adminActiveCopying');
+            const totalVolumeEl = document.getElementById('adminTotalVolume');
+            const systemStatusEl = document.getElementById('systemStatus');
+            
+            if (totalUsersEl) totalUsersEl.textContent = data.total_users;
+            if (activeCopyingEl) activeCopyingEl.textContent = data.active_copying;
+            if (totalVolumeEl) totalVolumeEl.textContent = `${data.total_volume} USDT`;
+            if (systemStatusEl) {
+                systemStatusEl.textContent = data.system_status;
+                systemStatusEl.className = `status-${data.system_status.toLowerCase()}`;
+            }
+        }
+        
+        // 加载用户列表
+        async function loadUserList() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/users`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    displayUserList(result.users);
+                }
+            } catch (error) {
+                console.error('加载用户列表失败:', error);
+            }
+        }
+        
+        // 显示用户列表
+        function displayUserList(users) {
+            const container = document.getElementById('userListTable');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            users.forEach(user => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${user.id}</td>
+                    <td>${formatAddress(user.wallet_address)}</td>
+                    <td>${user.copying_count}</td>
+                    <td><span class="status-${user.status}">${getTranslation('status_' + user.status)}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline" onclick="viewUserDetails('${user.id}')">
+                            ${getTranslation('view_details')}
+                        </button>
+                    </td>
+                `;
+                container.appendChild(row);
+            });
+        }
+        
+        // 刷新链上数据
+        async function refreshChainData() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/wallet/blockchain/refresh`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    showNotification('success', getTranslation('chain_data_refreshed'));
+                    loadTraders(); // 重新加载交易员数据
+                } else {
+                    showNotification('error', getTranslation('refresh_failed'));
+                }
+            } catch (error) {
+                console.error('刷新链上数据失败:', error);
+                showNotification('error', getTranslation('refresh_failed'));
+            }
+        }
+        
+        // 应用交易员筛选
+        function applyTradersFilter() {
+            const minTrades = parseInt(document.getElementById('minWeeklyTrades').value) || 0;
+            const minWinRate = parseFloat(document.getElementById('minWinRate').value) || 0;
+            const minSharpe = parseFloat(document.getElementById('minSharpe').value) || 0;
+            const maxDrawdown = parseFloat(document.getElementById('maxDrawdown').value) || 100;
+            const dataSource = document.getElementById('dataSource').value;
+            const riskLevel = document.getElementById('riskLevel').value;
+            
+            const filteredTraders = traders.filter(trader => {
+                return trader.weekly_trades >= minTrades &&
+                       trader.win_rate >= minWinRate &&
+                       trader.sharpe_ratio >= minSharpe &&
+                       trader.max_drawdown <= maxDrawdown &&
+                       (dataSource === 'all' || trader.data_source === dataSource) &&
+                       (riskLevel === 'all' || trader.risk_level === riskLevel);
+            });
+            
+            displayTraders(filteredTraders);
+        }
+        
+        // 重置交易员筛选
+        function resetTradersFilter() {
+            document.getElementById('minWeeklyTrades').value = '';
+            document.getElementById('minWinRate').value = '';
+            document.getElementById('minSharpe').value = '';
+            document.getElementById('maxDrawdown').value = '';
+            document.getElementById('dataSource').value = 'all';
+            document.getElementById('riskLevel').value = 'all';
+            
+            displayTraders(traders);
+        }
+        
+        // 加载系统配置
+        async function loadSystemConfig() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/config`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    systemConfig = result.config;
+                    displaySystemConfig();
+                }
+            } catch (error) {
+                console.error('加载系统配置失败:', error);
+            }
+        }
+        
+        // 显示系统配置
+        function displaySystemConfig() {
+            const minAmountEl = document.getElementById('minCopyAmount');
+            const maxAmountEl = document.getElementById('maxCopyAmount');
+            const feeRateEl = document.getElementById('copyFeeRate');
+            const stopLossEl = document.getElementById('autoStopLoss');
+            
+            if (minAmountEl) minAmountEl.value = systemConfig.min_copy_amount;
+            if (maxAmountEl) maxAmountEl.value = systemConfig.max_copy_amount;
+            if (feeRateEl) feeRateEl.value = systemConfig.copy_fee_rate;
+            if (stopLossEl) stopLossEl.value = systemConfig.auto_stop_loss;
+        }
+        
+        // 保存系统配置
+        async function saveSystemConfig() {
+            const config = {
+                min_copy_amount: parseFloat(document.getElementById('minCopyAmount').value),
+                max_copy_amount: parseFloat(document.getElementById('maxCopyAmount').value),
+                copy_fee_rate: parseFloat(document.getElementById('copyFeeRate').value),
+                auto_stop_loss: parseFloat(document.getElementById('autoStopLoss').value)
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/config`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(config)
+                });
+                
+                if (response.ok) {
+                    showNotification('success', getTranslation('config_saved'));
+                    systemConfig = config;
+                } else {
+                    showNotification('error', getTranslation('save_failed'));
+                }
+            } catch (error) {
+                console.error('保存系统配置失败:', error);
+                showNotification('error', getTranslation('save_failed'));
+            }
+        }
+        
+        // 导出用户数据
+        async function exportUserData(format = 'json') {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/export/users?format=${format}`);
+                
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `users_${new Date().toISOString().slice(0, 10)}.${format}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                    
+                    showNotification('success', getTranslation('export_success'));
+                }
+            } catch (error) {
+                console.error('导出用户数据失败:', error);
+                showNotification('error', getTranslation('export_failed'));
+            }
+        }
+        
+        // 重新加载语言包
+        async function reloadLanguagePacks() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/languages/reload`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    showNotification('success', getTranslation('language_reloaded'));
+                    // 重新加载当前语言
+                    updateUIText();
+                } else {
+                    showNotification('error', getTranslation('reload_failed'));
+                }
+            } catch (error) {
+                console.error('重新加载语言包失败:', error);
+                showNotification('error', getTranslation('reload_failed'));
+            }
+        }
+        
+        // 导出语言数据
+        async function exportLanguageData() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/export/languages`);
+                
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `language_pack_${new Date().toISOString().slice(0, 10)}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                    
+                    showNotification('success', getTranslation('export_success'));
+                }
+            } catch (error) {
+                console.error('导出语言数据失败:', error);
+                showNotification('error', getTranslation('export_failed'));
+            }
+        }
+        
+        // 加载钱包数据
+        async function loadWalletData(walletId) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/wallet/${walletId}/data`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    updateWalletDisplay();
+                    loadCopyTrades();
+                }
+            } catch (error) {
+                console.error('加载钱包数据失败:', error);
+            }
+        }
+        
+        // 检查已连接的钱包
+        async function checkConnectedWallets() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/wallet/connected`);
+                const result = await response.json();
+                
+                if (response.ok && result.wallets.length > 0) {
+                    connectedWallets = result.wallets;
+                    currentWallet = connectedWallets[0]; // 默认使用第一个钱包
+                    updateWalletDisplay();
+                    loadCopyTrades();
+                }
+            } catch (error) {
+                console.error('检查已连接钱包失败:', error);
+            }
+        }
+        
+        // 显示通知
+        function showNotification(type, message) {
+            // 创建通知元素
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.textContent = message;
+            
+            // 添加到页面
+            document.body.appendChild(notification);
+            
+            // 显示动画
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 100);
+            
+            // 自动隐藏
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+        
+        // 获取翻译文本
+        function getTranslation(key) {
+            const translations = languagePacks[currentLanguage];
+            return translations && translations[key] ? translations[key] : key;
+        }
+        
+        // 格式化地址
+        function formatAddress(address) {
+            if (!address) return '';
+            return `${address.slice(0, 6)}...${address.slice(-4)}`;
+        }
+        
+        // 格式化时间
+        function formatTimeAgo(timestamp) {
+            const now = Date.now();
+            const diff = now - timestamp;
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+            
+            if (minutes < 1) return getTranslation('just_now');
+            if (minutes < 60) return `${minutes} ${getTranslation('minutes_ago')}`;
+            if (hours < 24) return `${hours} ${getTranslation('hours_ago')}`;
+            return `${days} ${getTranslation('days_ago')}`;
+        }
+        
+        // 更新时间显示
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleString(currentLanguage === 'zh-CN' ? 'zh-CN' : 'en-US');
+            
+            const timeDisplay = document.getElementById('currentTime');
+            if (timeDisplay) {
+                timeDisplay.textContent = timeString;
+            }
+            
+            // 更新数据更新时间
+            const dataUpdateTime = document.getElementById('dataUpdateTime');
+            if (dataUpdateTime) {
+                dataUpdateTime.textContent = `${getTranslation('data_update_time')}: ${timeString}`;
+            }
+        }
+        
+        // 复制地址到剪贴板
+        function copyAddress(address) {
+            navigator.clipboard.writeText(address).then(() => {
+                showNotification('success', getTranslation('address_copied'));
+            }).catch(() => {
+                showNotification('error', getTranslation('copy_failed'));
+            });
+        }
+        
+        // 关闭模态框
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        }
+        
+        // 查看交易员详情
+        function viewTraderDetails(traderId) {
+            // 这里可以实现查看交易员详情的功能
+            showNotification('info', `${getTranslation('trader_details')}: ${traderId}`);
+        }
+        
+        // 查看跟单详情
+        function viewCopyTradeDetails(tradeId) {
+            // 这里可以实现查看跟单详情的功能
+            showNotification('info', `${getTranslation('copy_trade_details')}: ${tradeId}`);
+        }
+        
+        // 查看用户详情
+        function viewUserDetails(userId) {
+            // 这里可以实现查看用户详情的功能
+            showNotification('info', `${getTranslation('user_details')}: ${userId}`);
+        }

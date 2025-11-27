@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Trading Chart</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --text-primary: #212529;
+            --text-secondary: #6c757d;
+            --border-color: #dee2e6;
+            --accent-blue: #0066cc;
+            --accent-green: #28a745;
+            --accent-red: #dc3545;
+            --shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --border-color: #404040;
+            --accent-blue: #4dabf7;
+            --accent-green: #51cf66;
+            --accent-red: #ff6b6b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        /* Top Toolbar */
+        .top-toolbar {
+            background: var(--bg-primary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .symbol-selector {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 6px 12px;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 120px;
+        }
+
+        .symbol-selector i {
+            color: var(--accent-blue);
+        }
+
+        .timeframe-group {
+            display: flex;
+            gap: 4px;
+            background: var(--bg-secondary);
+            border-radius: 6px;
+            padding: 2px;
+        }
+
+        .timeframe-btn {
+            background: transparent;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .timeframe-btn:hover {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .timeframe-btn.active {
+            background: var(--accent-blue);
+            color: white;
+        }
+
+        .toolbar-icons {
+            display: flex;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .toolbar-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+        }
+
+        .toolbar-icon:hover {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border-color: var(--accent-blue);
+        }
+
+        /* Main Chart Container */
+        .chart-container {
+            display: flex;
+            height: calc(100vh - 60px);
+            background: var(--bg-primary);
+        }
+
+        /* Left Sidebar - Drawing Tools */
+        .drawing-sidebar {
+            width: 48px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 16px 0;
+            gap: 8px;
+        }
+
+        .tool-btn {
+            width: 32px;
+            height: 32px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+            margin: 0 auto;
+        }
+
+        .tool-btn:hover {
+            background: var(--accent-blue);
+            color: white;
+            border-color: var(--accent-blue);
+        }
+
+        .tool-btn.active {
+            background: var(--accent-blue);
+            color: white;
+            border-color: var(--accent-blue);
+        }
+
+        /* Chart Area */
+        .chart-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Chart Header */
+        .chart-header {
+            background: var(--bg-primary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .ohlc-info {
+            display: flex;
+            gap: 16px;
+            font-size: 12px;
+        }
+
+        .ohlc-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 60px;
+        }
+
+        .ohlc-label {
+            color: var(--text-secondary);
+            font-size: 10px;
+            margin-bottom: 2px;
+        }
+
+        .ohlc-value {
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .ohlc-value.up {
+            color: var(--accent-green);
+        }
+
+        .ohlc-value.down {
+            color: var(--accent-red);
+        }
+
+        .market-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            background: var(--bg-secondary);
+            padding: 4px 8px;
+            border-radius: 12px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #6c757d;
+        }
+
+        .status-dot.open {
+            background: var(--accent-green);
+            animation: pulse 2s infinite;
+        }
+
+        /* Chart Canvas Area */
+        .chart-canvas-container {
+            flex: 1;
+            position: relative;
+            display: flex;
+        }
+
+        .main-chart {
+            flex: 1;
+            position: relative;
+            background: var(--bg-primary);
+        }
+
+        .price-scale {
+            width: 80px;
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 8px 0;
+        }
+
+        .price-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-align: right;
+            padding-right: 8px;
+        }
+
+        .current-price-marker {
+            position: absolute;
+            right: 0;
+            background: var(--accent-blue);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px 0 0 4px;
+            font-size: 12px;
+            font-weight: 600;
+            z-index: 10;
+            box-shadow: var(--shadow);
+        }
+
+        .price-line {
+            position: absolute;
+            left: 0;
+            right: 80px;
+            height: 1px;
+            background: var(--accent-blue);
+            opacity: 0.6;
+            z-index: 5;
+        }
+
+        /* Canvas */
+        #chart-canvas {
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* Bottom Controls */
+        .bottom-controls {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            padding: 8px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .time-range-group {
+            display: flex;
+            gap: 4px;
+        }
+
+        .range-btn {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 6px 12px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .range-btn:hover {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .range-btn.active {
+            background: var(--accent-blue);
+            color: white;
+            border-color: var(--accent-blue);
+        }
+
+        .control-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .control-item {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .control-item:hover {
+            color: var(--text-primary);
+            border-color: var(--accent-blue);
+        }
+
+        /* Crosshair */
+        .crosshair {
+            position: absolute;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .crosshair-h {
+            left: 0;
+            right: 80px;
+            height: 1px;
+            background: var(--accent-blue);
+            opacity: 0.8;
+        }
+
+        .crosshair-v {
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: var(--accent-blue);
+            opacity: 0.8;
+        }
+
+        /* Tooltip */
+        .chart-tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 11px;
+            pointer-events: none;
+            z-index: 30;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .top-toolbar {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            
+            .ohlc-info {
+                gap: 8px;
+                font-size: 10px;
+            }
+            
+            .ohlc-item {
+                min-width: 50px;
+            }
+            
+            .drawing-sidebar {
+                width: 40px;
+            }
+            
+            .tool-btn {
+                width: 28px;
+                height: 28px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Toolbar -->
+    <div class="top-toolbar">
+        <div class="symbol-selector">
+            <i class="fab fa-bitcoin"></i>
+            <span>BTC/USD</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+        
+        <div class="timeframe-group">
+            <button class="timeframe-btn" data-timeframe="1m">1分</button>
+            <button class="timeframe-btn" data-timeframe="5m">5分</button>
+            <button class="timeframe-btn" data-timeframe="15m">15分</button>
+            <button class="timeframe-btn" data-timeframe="1h">1小时</button>
+            <button class="timeframe-btn active" data-timeframe="1d">1日</button>
+            <button class="timeframe-btn" data-timeframe="1w">1周</button>
+            <button class="timeframe-btn" data-timeframe="1M">1月</button>
+        </div>
+        
+        <div class="toolbar-icons">
+            <div class="toolbar-icon" title="图表类型">
+                <i class="fas fa-chart-candlestick"></i>
+            </div>
+            <div class="toolbar-icon" title="指标">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="toolbar-icon" title="设置">
+                <i class="fas fa-cog"></i>
+            </div>
+            <div class="toolbar-icon" title="主题切换" id="theme-toggle">
+                <i class="fas fa-moon"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Chart Container -->
+    <div class="chart-container">
+        <!-- Left Sidebar - Drawing Tools -->
+        <div class="drawing-sidebar">
+            <div class="tool-btn active" title="选择" data-tool="select">
+                <i class="fas fa-mouse-pointer"></i>
+            </div>
+            <div class="tool-btn" title="趋势线" data-tool="trendline">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="tool-btn" title="水平线" data-tool="horizontal">
+                <i class="fas fa-minus"></i>
+            </div>
+            <div class="tool-btn" title="垂直线" data-tool="vertical">
+                <i class="fas fa-grip-lines-vertical"></i>
+            </div>
+            <div class="tool-btn" title="矩形" data-tool="rectangle">
+                <i class="far fa-square"></i>
+            </div>
+            <div class="tool-btn" title="斐波那契" data-tool="fibonacci">
+                <i class="fas fa-project-diagram"></i>
+            </div>
+            <div class="tool-btn" title="文本" data-tool="text">
+                <i class="fas fa-font"></i>
+            </div>
+            <div class="tool-btn" title="清除" data-tool="clear">
+                <i class="fas fa-eraser"></i>
+            </div>
+        </div>
+
+        <!-- Chart Area -->
+        <div class="chart-area">
+            <!-- Chart Header -->
+            <div class="chart-header">
+                <div class="chart-title">Bitcoin - 日 - Investing.com指数</div>
+                
+                <div class="ohlc-info">
+                    <div class="ohlc-item">
+                        <div class="ohlc-label">开</div>
+                        <div class="ohlc-value up">95,587.6</div>
+                    </div>
+                    <div class="ohlc-item">
+                        <div class="ohlc-label">高</div>
+                        <div class="ohlc-value up">96,575.1</div>
+                    </div>
+                    <div class="ohlc-item">
+                        <div class="ohlc-label">低</div>
+                        <div class="ohlc-value down">93,043.5</div>
+                    </div>
+                    <div class="ohlc-item">
+                        <div class="ohlc-label">收</div>
+                        <div class="ohlc-value">95,175.5</div>
+                    </div>
+                </div>
+                
+                <div class="market-status">
+                    <div class="status-dot"></div>
+                    <span>市场关闭</span>
+                </div>
+            </div>
+
+            <!-- Chart Canvas Area -->
+            <div class="chart-canvas-container">
+                <div class="main-chart">
+                    <canvas id="chart-canvas"></canvas>
+                    
+                    <!-- Current Price Marker -->
+                    <div class="current-price-marker" style="top: 45%;">
+                        95,175.5
+                    </div>
+                    <div class="price-line" style="top: 45%;"></div>
+                    
+                    <!-- Crosshair -->
+                    <div class="crosshair" id="crosshair" style="display: none;">
+                        <div class="crosshair-h"></div>
+                        <div class="crosshair-v"></div>
+                    </div>
+                    
+                    <!-- Tooltip -->
+                    <div class="chart-tooltip" id="tooltip" style="display: none;"></div>
+                </div>
+                
+                <!-- Price Scale -->
+                <div class="price-scale">
+                    <div class="price-label">130,000.0</div>
+                    <div class="price-label">125,000.0</div>
+                    <div class="price-label">120,000.0</div>
+                    <div class="price-label">115,000.0</div>
+                    <div class="price-label">110,000.0</div>
+                    <div class="price-label">105,000.0</div>
+                    <div class="price-label">100,000.0</div>
+                    <div class="price-label">95,000.0</div>
+                    <div class="price-label">90,000.0</div>
+                    <div class="price-label">85,000.0</div>
+                    <div class="price-label">80,000.0</div>
+                    <div class="price-label">75,000.0</div>
+                </div>
+            </div>
+
+            <!-- Bottom Controls -->
+            <div class="bottom-controls">
+                <div class="time-range-group">
+                    <button class="range-btn">10年</button>
+                    <button class="range-btn active">1年</button>
+                    <button class="range-btn">1分</button>
+                    <button class="range-btn">7天</button>
+                    <button class="range-btn">1天</button>
+                    <button class="range-btn">转到...</button>
+                </div>
+                
+                <div class="control-group">
+                    <div class="control-item">
+                        <i class="fas fa-clock"></i>
+                        14:04:48 (UTC+8)
+                    </div>
+                    <div class="control-item">
+                        <i class="fas fa-percentage"></i>
+                        %
+                    </div>
+                    <div class="control-item">
+                        <i class="fas fa-chart-line"></i>
+                        对数刻度
+                    </div>
+                    <div class="control-item">
+                        <i class="fas fa-magic"></i>
+                        自动
+                    </div>
+                    <div class="control-item">
+                        <i class="fas fa-cog"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme Toggle
+        const themeToggle = document.getElementById('theme-toggle');
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.body.setAttribute('data-theme', newTheme);
+            
+            const icon = themeToggle.querySelector('i');
+            icon.className = newTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+        });
+
+        // Drawing Tools
+        const toolButtons = document.querySelectorAll('.tool-btn');
+        toolButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                toolButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        // Timeframe Selection
+        const timeframeButtons = document.querySelectorAll('.timeframe-btn');
+        timeframeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                timeframeButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        // Range Selection
+        const rangeButtons = document.querySelectorAll('.range-btn');
+        rangeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                rangeButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        // Chart Canvas Setup
+        const canvas = document.getElementById('chart-canvas');
+        const ctx = canvas.getContext('2d');
+        const crosshair = document.getElementById('crosshair');
+        const tooltip = document.getElementById('tooltip');
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            drawChart();
+        }
+
+        function drawChart() {
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, width, height);
+            
+            // Draw grid
+            ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--border-color');
+            ctx.lineWidth = 1;
+            
+            // Horizontal grid lines
+            for (let i = 0; i <= 10; i++) {
+                const y = (height / 10) * i;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+            
+            // Vertical grid lines
+            for (let i = 0; i <= 20; i++) {
+                const x = (width / 20) * i;
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+            
+            // Draw sample candlesticks
+            drawCandlesticks();
+        }
+
+        function drawCandlesticks() {
+            const width = canvas.width;
+            const height = canvas.height;
+            const candleWidth = width / 30;
+            const startX = candleWidth / 2;
+            
+            // Sample data
+            const data = [
+                { open: 95587, high: 96575, low: 93043, close: 95175 },
+                { open: 95175, high: 96800, low: 94500, close: 96200 },
+                { open: 96200, high: 97500, low: 95800, close: 96800 },
+                { open: 96800, high: 97200, low: 95200, close: 95900 },
+                { open: 95900, high: 96500, low: 94100, close: 94800 },
+                { open: 94800, high: 95700, low: 93200, close: 94100 },
+                { open: 94100, high: 95600, low: 93600, close: 95200 },
+                { open: 95200, high: 96100, low: 94300, close: 95800 },
+                { open: 95800, high: 96900, low: 95100, close: 96500 },
+                { open: 96500, high: 97100, low: 95700, close: 96200 }
+            ];
+            
+            data.forEach((candle, index) => {
+                const x = startX + (index * candleWidth);
+                const yOpen = height - ((candle.open - 90000) / 10000) * height;
+                const yHigh = height - ((candle.high - 90000) / 10000) * height;
+                const yLow = height - ((candle.low - 90000) / 10000) * height;
+                const yClose = height - ((candle.close - 90000) / 10000) * height;
+                
+                const isUp = candle.close >= candle.open;
+                ctx.strokeStyle = isUp ? '#28a745' : '#dc3545';
+                ctx.fillStyle = isUp ? '#28a745' : '#dc3545';
+                ctx.lineWidth = 2;
+                
+                // High-Low line
+                ctx.beginPath();
+                ctx.moveTo(x, yHigh);
+                ctx.lineTo(x, yLow);
+                ctx.stroke();
+                
+                // Body
+                const bodyTop = Math.min(yOpen, yClose);
+                const bodyHeight = Math.abs(yClose - yOpen);
+                const bodyWidth = candleWidth * 0.8;
+                
+                if (isUp) {
+                    ctx.fillRect(x - bodyWidth/2, bodyTop, bodyWidth, bodyHeight);
+                } else {
+                    ctx.fillRect(x - bodyWidth/2, bodyTop, bodyWidth, bodyHeight);
+                    ctx.strokeRect(x - bodyWidth/2, bodyTop, bodyWidth, bodyHeight);
+                }
+            });
+        }
+
+        // Mouse interaction
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // Show crosshair
+            crosshair.style.display = 'block';
+            crosshair.querySelector('.crosshair-h').style.top = y + 'px';
+            crosshair.querySelector('.crosshair-v').style.left = x + 'px';
+            
+            // Show tooltip
+            const price = 90000 + ((canvas.height - y) / canvas.height) * 10000;
+            tooltip.style.display = 'block';
+            tooltip.style.left = (x + 10) + 'px';
+            tooltip.style.top = (y - 30) + 'px';
+            tooltip.innerHTML = `
+                <div>价格: $${price.toFixed(2)}</div>
+                <div>时间: ${new Date().toLocaleTimeString()}</div>
+            `;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            crosshair.style.display = 'none';
+            tooltip.style.display = 'none';
+        });
+
+        // Initialize
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Simulate real-time updates
+        setInterval(() => {
+            const priceMarker = document.querySelector('.current-price-marker');
+            const priceLine = document.querySelector('.price-line');
+            const randomPrice = 95000 + (Math.random() - 0.5) * 2000;
+            
+            priceMarker.textContent = randomPrice.toFixed(1);
+            priceMarker.style.top = `${45 + (Math.random() - 0.5) * 20}%`;
+            priceLine.style.top = `${45 + (Math.random() - 0.5) * 20}%`;
+            
+            // Update OHLC values
+            const ohlcValues = document.querySelectorAll('.ohlc-value');
+            ohlcValues.forEach((element, index) => {
+                const basePrice = [95587.6, 96575.1, 93043.5, 95175.5][index];
+                const variation = (Math.random() - 0.5) * 1000;
+                const newPrice = basePrice + variation;
+                element.textContent = newPrice.toFixed(1);
+                
+                // Update color based on change
+                if (index === 3) { // Close price
+                    const change = newPrice - 95175.5;
+                    element.className = 'ohlc-value ' + (change >= 0 ? 'up' : 'down');
+                }
+            });
+        }, 3000);
+    </script>
+</body>
+</html>

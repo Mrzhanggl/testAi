@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>行情中心 - Coin AI Trading</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/market.css">
+    <link rel="stylesheet" href="/css/market-realtime.css">
+    <style>
+      .data-source-status{position:fixed;top:10px;right:10px;z-index:10000;background:rgba(0,0,0,0.8);color:#fff;padding:8px 12px;border-radius:4px;font-size:12px;display:flex;align-items:center;gap:8px;cursor:pointer;border:1px solid transparent;transition:all .3s ease;max-width:200px}
+      .data-source-status:hover{background:rgba(0,0,0,0.9);transform:translateY(-1px)}
+      .data-source-status.degraded{border-color:#FF9800;animation:pulse-orange 2s infinite}
+      .status-indicator{width:8px;height:8px;border-radius:50%;display:inline-block}
+      .status-indicator.connected{background:#4CAF50;animation:pulse 2s infinite}
+      .status-indicator.connecting{background:#FFC107;animation:blink 1s infinite}
+      .status-indicator.degraded{background:#FF9800;animation:pulse 1.5s infinite}
+      .status-indicator.disconnected{background:#F44336}
+      .status-indicator.error{background:#F44336;animation:blink .5s infinite}
+      @keyframes pulse{0%{opacity:1}50%{opacity:.5}100%{opacity:1}}
+      @keyframes pulse-orange{0%{box-shadow:0 0 0 0 rgba(255,152,0,.4)}70%{box-shadow:0 0 0 6px rgba(255,152,0,0)}100%{box-shadow:0 0 0 0 rgba(255,152,0,0)}}
+      @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+      .data-source-details{position:fixed;top:50px;right:10px;z-index:10001;background:rgba(0,0,0,0.95);color:#fff;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,0.5);width:320px;max-height:500px;overflow:hidden;border:1px solid #333}
+      .details-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #333;background:rgba(255,255,255,0.05)}
+      .details-header h3{margin:0;font-size:14px;font-weight:600}
+      .close-details{background:none;border:none;color:#999;font-size:18px;cursor:pointer;padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center}
+      .close-details:hover{color:#fff;background:rgba(255,255,255,0.1);border-radius:50%}
+      .details-content{padding:16px}
+      .status-section,.metrics-section{margin-bottom:16px}
+      .status-item,.metric-item{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.1)}
+      .status-item:last-child,.metric-item:last-child{border-bottom:none}
+      .status-item label,.metric-item label{font-weight:500;color:#ccc}
+      .status-item span,.metric-item span{font-weight:600}
+      .connection-status-value.connected{color:#4CAF50}
+      .connection-status-value.connecting{color:#FFC107}
+      .connection-status-value.degraded{color:#FF9800}
+      .connection-status-value.disconnected{color:#F44336}
+      .connection-status-value.error{color:#F44336}
+      .degraded-status-value.true{color:#FF9800}
+      .degraded-status-value.false{color:#4CAF50}
+      .degradation-section{margin-bottom:16px}
+      .degradation-section h4{margin:0 0 8px 0;font-size:13px;color:#FF9800}
+      .degradation-list{max-height:120px;overflow-y:auto;background:rgba(255,255,255,0.05);border-radius:4px;padding:8px}
+      .degradation-item{font-size:11px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+      .degradation-item:last-child{border-bottom:none}
+      .degradation-time{color:#999;font-size:10px}
+      .degradation-path{color:#FF9800;font-weight:600}
+      .degradation-reason{color:#ccc}
+      .actions-section{display:flex;gap:8px;flex-wrap:wrap}
+      .action-btn{flex:1;padding:8px 12px;border:1px solid #555;background:rgba(255,255,255,0.1);color:#fff;border-radius:4px;cursor:pointer;font-size:11px;transition:all .2s ease;min-width:80px}
+      .action-btn:hover{background:rgba(255,255,255,0.2);border-color:#777}
+      .action-btn:active{transform:translateY(1px)}
+      .reconnect-btn{border-color:#4CAF50;color:#4CAF50}
+      .switch-btn{border-color:#2196F3;color:#2196F3}
+      .refresh-btn{border-color:#FFC107;color:#FFC107}
+      .price-update-highlight{animation:priceHighlight 1s ease-in-out}
+      .change-update-highlight{animation:changeHighlight 1s ease-in-out}
+      @keyframes priceHighlight{0%{background-color:rgba(76,175,80,.3)}100%{background-color:transparent}}
+      @keyframes changeHighlight{0%{background-color:rgba(255,193,7,.3)}100%{background-color:transparent}}
+      .positive{color:#4CAF50}
+      .negative{color:#F44336}
+    </style>
+    
+</head>
+<body>
+    <div id="data-source-status" class="data-source-status market-mode" style="display:none"><span class="status-indicator disconnected"></span><span class="status-text">初始化中...</span></div>
+    <div id="data-source-details" class="data-source-details" style="display:none">
+      <div class="details-header"><h3>数据源连接状态</h3><button class="close-details">&times;</button></div>
+      <div class="details-content">
+        <div class="status-section">
+          <div class="status-item"><label>当前数据源:</label><span class="current-source-value">-</span></div>
+          <div class="status-item"><label>连接状态:</label><span class="connection-status-value">-</span></div>
+          <div class="status-item"><label>首选数据源:</label><span class="preferred-source-value">-</span></div>
+          <div class="status-item"><label>是否降级:</label><span class="degraded-status-value">-</span></div>
+        </div>
+        <div class="metrics-section">
+          <div class="metric-item"><label>重连次数:</label><span class="reconnect-count-value">0</span></div>
+          <div class="metric-item"><label>运行时间:</label><span class="uptime-value">-</span></div>
+          <div class="metric-item"><label>最后心跳:</label><span class="last-heartbeat-value">-</span></div>
+        </div>
+        <div class="degradation-section" style="display:none">
+          <h4>降级历史</h4>
+          <div class="degradation-list"></div>
+        </div>
+        <div class="actions-section">
+          <button class="action-btn reconnect-btn">重新连接</button>
+          <button class="action-btn switch-btn">切换数据源</button>
+          <button class="action-btn refresh-btn">刷新状态</button>
+        </div>
+      </div>
+    </div>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <h1>Coin AI Trading</h1>
+            </div>
+            <div class="nav-menu">
+                <a href="index.html">首页</a>
+                <a href="market.html" class="active">行情</a>
+                <a href="trade.html">交易</a>
+                <a href="strategies.html">策略</a>
+                <a href="dashboard.html">仪表盘</a>
+            </div>
+            <div class="nav-toggle" id="nav-toggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 行情页面主体 -->
+    <main class="market-container">
+        <!-- 页面标题 -->
+        <div class="market-header">
+            <h2>行情中心</h2>
+            <div class="market-stats">
+                <span class="stat-item">24h成交额: <span id="total-volume">$0</span></span>
+                <span class="stat-item">活跃交易对: <span id="active-pairs">0</span></span>
+            </div>
+        </div>
+
+        <div class="market-header">
+            <h1 id="market-title" class="market-title">现货市场</h1>
+            <div class="last-update-container">
+                <span>最后更新: </span>
+                <span id="last-update-time" class="last-update">--:--:--</span>
+                <span class="realtime-badge">实时</span>
+            </div>
+        </div>
+
+        <!-- 标签页导航 -->
+        <div class="market-tabs" id="market-tabs">
+            <button class="tab-btn market-tab active" data-tab="spot" id="tab-spot">
+                <span class="tab-icon">📈</span>
+                现货交易
+            </button>
+            <button class="tab-btn market-tab" data-tab="contract" id="tab-contract">
+                <span class="tab-icon">⚡</span>
+                合约交易
+            </button>
+            <button class="tab-btn market-tab" data-tab="favorites" id="tab-favorites">
+                <span class="tab-icon">⭐</span>
+                自选
+            </button>
+        </div>
+
+        <!-- 搜索栏 -->
+        <div class="market-search">
+            <div class="search-box">
+                <input type="text" id="search-input" placeholder="搜索交易对 (如: BTC, ETH, USDT)" />
+                <button class="search-btn" id="search-btn">🔍</button>
+            </div>
+            <div class="filter-options">
+                <select id="sort-select">
+                    <option value="volume">按成交量排序</option>
+                    <option value="change">按涨跌幅排序</option>
+                    <option value="price">按价格排序</option>
+                    <option value="name">按名称排序</option>
+                </select>
+                <select id="exchange-select" title="选择交易所">
+                    <option value="binance">Binance</option>
+                    <option value="okx">OKX</option>
+                    <option value="huobi">Huobi</option>
+                </select>
+                <label style="display:flex;align-items:center;gap:6px;">
+                    <input type="checkbox" id="toggle-price" checked /> 价格
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;">
+                    <input type="checkbox" id="toggle-change" checked /> 涨跌
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;">
+                    <input type="checkbox" id="toggle-volume" checked /> 成交量
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;">
+                    <!-- 市值列已移除，不再提供开关 -->
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;">
+                    <input type="checkbox" id="toggle-funding" checked /> 资金费
+                </label>
+                <label id="mini-charts-wrap" style="display:flex;align-items:center;gap:6px;">
+                    <input type="checkbox" id="mini-charts-toggle" checked /> 迷你图网络
+                </label>
+                <label id="use-mock-wrap" style="display:flex;align-items:center;gap:6px;">
+                    <input type="checkbox" id="use-mock-toggle" /> 使用模拟数据
+                </label>
+                <button class="refresh-btn" id="refresh-btn">🔄 刷新</button>
+            </div>
+        </div>
+
+        <!-- 现货交易区 -->
+        <div class="market-section" id="spot-section">
+            <div class="section-header">
+                <h3>现货交易对</h3>
+                <div class="section-stats">
+                    <span>共 <span id="spot-count">0</span> 个交易对</span>
+                </div>
+            </div>
+            <div class="market-table-container">
+                <table class="market-table" id="spot-table">
+                    <thead>
+                        <tr>
+                            <th class="col-favorite">⭐</th>
+                            <th class="col-pair">交易对</th>
+                            <th class="col-price">价格 (USDT)</th>
+                            <th class="col-change">24h涨跌</th>
+                            <th class="col-volume">24h成交量</th>
+                            <th class="col-chart">走势</th>
+                            <th class="col-action">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="spot-tbody">
+                        <!-- 现货数据将通过JS动态加载 -->
+                    </tbody>
+                </table>
+                <div class="loading-spinner" id="spot-loading">
+                    <div class="spinner"></div>
+                    <span>加载中...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 合约交易区 -->
+        <div class="market-section" id="contract-section" style="display: none;">
+            <div class="section-header">
+                <h3>合约交易对</h3>
+                <div class="contract-info">
+                    <span class="funding-rate">💰 资金费率: <span id="funding-rate">+0.01%</span></span>
+                    <span class="contract-stats">⚡ 高杠杆交易</span>
+                </div>
+                <div class="section-stats">
+                    <span>共 <span id="contract-count">0</span> 个合约</span>
+                </div>
+            </div>
+            <div class="market-table-container">
+                <table class="market-table" id="contract-table">
+                    <thead>
+                        <tr>
+                            <th class="col-favorite">⭐</th>
+                            <th class="col-pair">合约</th>
+                            <th class="col-price">价格 (USDT)</th>
+                            <th class="col-change">24h涨跌</th>
+                            <th class="col-volume">24h成交量</th>
+                            <th class="col-funding">资金费率</th>
+                            <th class="col-leverage">最高杠杆</th>
+                            <th class="col-chart">走势</th>
+                            <th class="col-action">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="contract-tbody">
+                        <!-- 合约数据将通过JS动态加载 -->
+                    </tbody>
+                </table>
+                <div class="loading-spinner" id="contract-loading">
+                    <div class="spinner"></div>
+                    <span>加载中...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 自选区 -->
+        <div class="market-section" id="favorites-section" style="display: none;">
+            <div class="section-header">
+                <h3>自选交易对</h3>
+                <div class="favorites-actions">
+                    <button class="btn-secondary" id="clear-favorites">清空自选</button>
+                </div>
+                <div class="favorites-tabs" style="display:flex; gap:8px; margin-top:8px;">
+                    <button class="tab-btn active" id="fav-tab-spot" data-fav="spot">
+                        <span class="tab-icon">📈</span>
+                        现货自选
+                    </button>
+                    <button class="tab-btn" id="fav-tab-contract" data-fav="contract">
+                        <span class="tab-icon">⚡</span>
+                        合约自选
+                    </button>
+                </div>
+                <div class="section-stats" style="margin-top:6px;">
+                    <span>当前类型共 <span id="favorites-count">0</span> 个自选</span>
+                </div>
+            </div>
+            <div class="market-table-container">
+                <table class="market-table" id="favorites-table">
+                    <thead>
+                        <tr>
+                            <th class="col-favorite">⭐</th>
+                            <th class="col-pair">交易对</th>
+                            <th class="col-type">类型</th>
+                            <th class="col-price">价格 (USDT)</th>
+                            <th class="col-change">24h涨跌</th>
+                            <th class="col-volume">24h成交量</th>
+                            <th class="col-chart">走势</th>
+                            <th class="col-action">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="favorites-tbody">
+                        <!-- 自选数据将通过JS动态加载 -->
+                    </tbody>
+                </table>
+                <div class="empty-favorites" id="empty-favorites" style="display: none;">
+                    <div class="empty-icon">⭐</div>
+                    <h4>暂无自选交易对</h4>
+                    <p>点击交易对旁边的⭐添加自选</p>
+                </div>
+                <div class="loading-spinner" id="favorites-loading">
+                    <div class="spinner"></div>
+                    <span>加载中...</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 迷你图表容器 -->
+    <div class="mini-chart-tooltip" id="mini-chart-tooltip">
+        <div class="mini-chart" id="mini-chart"></div>
+    </div>
+
+    <!-- 风险提示弹窗 -->
+    <div class="risk-warning-modal" id="risk-warning-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>⚠️ 风险提示</h3>
+                <button class="close-btn" id="close-risk-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="risk-content">
+                    <h4>合约交易风险警告</h4>
+                    <ul>
+                        <li>合约交易具有高杠杆特性，可能放大收益和损失</li>
+                        <li>价格剧烈波动可能导致强制平仓</li>
+                        <li>请合理控制仓位，设置止损</li>
+                        <li>建议新手先进行现货交易积累经验</li>
+                    </ul>
+                </div>
+                <div class="risk-actions">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="dont-show-again"> 不再显示此提示
+                    </label>
+                    <div class="modal-buttons">
+                        <button class="btn-secondary" id="cancel-contract">取消</button>
+                        <button class="btn-primary" id="accept-risk">我已了解，继续</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全局加载遮罩 -->
+    <div class="global-loading" id="global-loading">
+        <div class="loading-content">
+            <div class="spinner-large"></div>
+            <p>正在加载行情数据...</p>
+        </div>
+    </div>
+
+    <script src="js/error-monitor.js"></script>
+    <script src="js/market-data.js?v=20251125"></script>
+    <script src="/js/core/event-bus.js"></script>
+    <script>
+      (function(){ function init(){ if(typeof window.eventBus!=='undefined') return; if(typeof window.EventBus!=='undefined'){ window.eventBus=new window.EventBus() } }
+        if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', function(){ setTimeout(init,0) }) } else { setTimeout(init,0) } })();
+    </script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function(){ try{ var marketBatchRenderer={ pendingUpdates:new Map(), batchTimer:null, BATCH_DELAY:100, batchUpdateRows:function(upd){ if(!upd || !upd.data) return; var map=upd.data; requestAnimationFrame(function(){ try{ if(map instanceof Map){ map.forEach(function(v,k){ marketBatchRenderer.updateSingleRow(String(k||''), v) }) } else { Object.keys(map||{}).forEach(function(sym){ marketBatchRenderer.updateSingleRow(sym, map[sym]) }) } var lt=document.getElementById('last-update-time'); if(lt) lt.textContent=(new Date()).toLocaleTimeString(); if(window.eventBus){ var cnt=(map instanceof Map)? map.size : Object.keys(map||{}).length; window.eventBus.emit('market.renderingComplete',{ count:cnt, timestamp:Date.now() }) } }catch(_){ } }) }, updateSingleRow:function(symbol, rowData){ var key=String(symbol||'').toUpperCase(); var row=document.querySelector('tr[data-symbol="'+key+'"]')||document.querySelector('tr[data-symbol="'+String(symbol||'')+'"]'); if(!row) return; var priceCell=row.querySelector('.price-cell'); if(priceCell && rowData){ var np=rowData.lastPrice||rowData.price; if(np!==undefined){ var old=parseFloat(priceCell.textContent)||0; var num=parseFloat(np)||0; priceCell.textContent=formatPrice(num); if(old!==0 && old!==num){ marketBatchRenderer.highlightChange(priceCell, num>old) } } } var changeCell=row.querySelector('.change-cell'); if(changeCell && rowData){ var pct=rowData.priceChangePercent||rowData.change_percent_24h||rowData.change_24h; if(pct!==undefined){ var n=parseFloat(pct)||0; changeCell.textContent=(n>=0?'+':'')+n.toFixed(2)+'%'; changeCell.className='change-cell '+(n>=0?'positive':'negative') } } var volCell=row.querySelector('.volume-cell'); if(volCell && rowData){ var vol=rowData.volume||rowData.volume_24h; if(vol!==undefined){ volCell.textContent=formatVolume(vol) } } }, highlightChange:function(el,pos){ try{ el.style.transition='background-color 0.3s ease'; el.style.backgroundColor=pos?'rgba(16,185,129,0.15)':'rgba(239,68,68,0.15)'; setTimeout(function(){ try{ el.style.backgroundColor='' }catch(_){ } }, 1000) }catch(_){ } }, init:function(){ if(window.eventBus){ window.eventBus.on('market.batchUpdated', this.batchUpdateRows.bind(this)) } } }; function formatPrice(price){ var num=parseFloat(price); if(isNaN(num)) return '--'; if(num>=1000) return num.toFixed(2); if(num>=1) return num.toFixed(4); return num.toFixed(6) } function formatVolume(volume){ var num=parseFloat(volume); if(isNaN(num)) return '--'; if(num>=1000000) return (num/1000000).toFixed(2)+'M'; if(num>=1000) return (num/1000).toFixed(2)+'K'; return num.toFixed(2) } marketBatchRenderer.init(); }catch(_){ } });
+    </script>
+    <script src="/js/core/state-manager.js"></script>
+    <script src="/js/services/connection-pool.js"></script>
+    <script src="/js/services/symbol-service.js"></script>
+    <script>
+      (function(){
+        if(window.symbolService){
+          if(!window.normSymbol) window.normSymbol=function(ex,s){ return window.symbolService.normalize(s, ex) };
+          if(!window.fmtDisplaySymbol) window.fmtDisplaySymbol=function(ex,s){ return window.symbolService.formatDisplay(s, ex) };
+        }
+        if(!window.shouldSkipHeaderREST){ window.shouldSkipHeaderREST=function(){ try{ var qs=new URLSearchParams(location.search||''); if(window.useDataSourceManager) return true; if(String(qs.get('localpush')||'')==='1') return true; if(String(qs.get('wsdev')||'')==='1') return true; var src=String(qs.get('source')||'').toLowerCase(); if(src==='binance') return true; if(window.enableBinanceWS) return true; return false }catch(_){ return false } } }
+      })();
+    </script>
+    <script src="/js/data/market-feed.js"></script>
+    <script src="js/market-main.js?v=20251125"></script>
+    <script src="/js/config-manager.js"></script>
+    <script src="/js/ws-mock.js"></script>
+    <script src="js/ws-market.js?v=20251125"></script>
+    <script src="js/cors-shield.js?v=20251125"></script>
+    <script src="/js/backend-fallback.js"></script>
+    <script src="/js/connection-diagnostic.js"></script>
+    <script>
+    (function(){
+      function updateConnectionQuality(d){ var badge=document.getElementById('data-source-status'); if(!badge) return; var q=String(d&&d.quality||'disconnected'); var map={ excellent:'#48bb78', good:'#38a169', poor:'#ed8936', disconnected:'#f56565' }; badge.style.borderColor = map[q]||map.disconnected; badge.style.animation = (q==='poor'||q==='disconnected')? 'pulse 1s infinite' : 'none' }
+      function showDegradationWarning(d){ if(document.querySelector('.market-degradation-warning')) return; var host=document.querySelector('.market-header'); if(!host) return; var div=document.createElement('div'); div.className='market-degradation-warning'; div.innerHTML='<span>⚠️ 连接质量下降: '+String(d&&d.reason||'')+'</span><button type="button">×</button>'; host.insertAdjacentElement('afterend', div); var btn=div.querySelector('button'); btn && btn.addEventListener('click', function(){ try{ div.remove() }catch(_){ } }) }
+      function hideDegradationWarning(){ var w=document.querySelector('.market-degradation-warning'); w && w.remove() }
+      function enhanceConnectionManagement(){ if(!window.eventBus) return; window.eventBus.on('connection.quality', function(d){ updateConnectionQuality(d) }); window.eventBus.on('connection.degraded', function(d){ updateConnectionQuality({ quality:'poor' }); showDegradationWarning(d) }); window.eventBus.on('connection.recovered', function(){ updateConnectionQuality({ quality:'good' }); hideDegradationWarning() }) }
+      if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', enhanceConnectionManagement) } else { enhanceConnectionManagement() }
+    })();
+    </script>
+    <style>
+      #market-perf-panel{position:fixed;bottom:10px;right:10px;background:rgba(0,0,0,.75);color:#fff;border:1px solid #333;border-radius:6px;padding:8px 12px;z-index:10002;font-size:12px;min-width:220px}
+      #market-perf-panel .row{display:flex;justify-content:space-between;margin:2px 0}
+      #market-perf-panel .title{font-weight:600}
+    </style>
+    <script>
+    (function(){
+      var perf={ lastBatchMs:0, totalBatches:0, lastRows:0, _start:0 };
+      function ensurePanel(){ var p=document.getElementById('market-perf-panel'); if(!p){ p=document.createElement('div'); p.id='market-perf-panel'; p.innerHTML='<div class="row"><span class="title">行情渲染统计</span><span id="market-perf-rates">--</span></div><div class="row"><span>最近批次耗时</span><span id="market-perf-last">-- ms</span></div><div class="row"><span>最近更新行数</span><span id="market-perf-rows">--</span></div><div class="row"><span>累计批次数</span><span id="market-perf-total">0</span></div>'; document.body.appendChild(p) } return p }
+      function updatePanel(){ var p=ensurePanel(); var last=document.getElementById('market-perf-last'); var rows=document.getElementById('market-perf-rows'); var total=document.getElementById('market-perf-total'); if(last) last.textContent = Math.round(perf.lastBatchMs)+' ms'; if(rows) rows.textContent = String(perf.lastRows||0); if(total) total.textContent = String(perf.totalBatches||0) }
+      function getRate(name){ try{ return window.performanceMonitor? window.performanceMonitor.getEventRate(name) : 0 }catch(_){ return 0 } }
+      function updateRates(){ var el=document.getElementById('market-perf-rates'); if(!el) return; var t=getRate('data.ticker'); var b=getRate('market.batchUpdated'); el.textContent='ticker '+t.toFixed(1)+'/s, batch '+b.toFixed(1)+'/s' }
+      function now(){ return (window.performance&&performance.now)? performance.now(): Date.now() }
+      try{ if(window.eventBus){ window.eventBus.on('market.batchUpdated', function(upd){ perf._start = now(); var d=upd&&upd.data; perf._rows = d ? (d instanceof Map ? d.size : Object.keys(d||{}).length) : 0 }); window.eventBus.on('market.renderingComplete', function(info){ var end=now(); var start=perf._start||end; perf.lastBatchMs = Math.max(0, end-start); perf.lastRows = (info&&info.count)||perf._rows||0; perf.totalBatches++; updatePanel() }) } }catch(_){ }
+      ensurePanel(); updatePanel(); setInterval(updateRates, 3000)
+    })();
+    </script>
+    <script>
+    (function(){
+        function updateFavStats(){
+            try{
+                var favType = (localStorage.getItem('marketFavoritesType')==='contract')?'contract':'spot';
+                var rows = Array.from(document.querySelectorAll('#favorites-tbody tr[data-symbol]'));
+                var cnt = rows.filter(function(r){ return r.getAttribute('data-type')===favType && r.style.display!=='none'; }).length;
+                var el = document.getElementById('favorites-group-stats');
+                if(!el){
+                    el = document.createElement('div');
+                    el.id = 'favorites-group-stats';
+                    el.style.cssText = 'margin:6px 0;color:var(--text-secondary)';
+                    var hdr = document.querySelector('#favorites-section .section-header');
+                    hdr && hdr.appendChild(el);
+                }
+                el.textContent = '当前类型分组自选数: '+cnt;
+            }catch(_){}
+        }
+        window.addEventListener('market:visibleChange', updateFavStats);
+        document.addEventListener('DOMContentLoaded', updateFavStats);
+    })();
+    </script>
+    <style>
+      .connection-badge{padding:4px 8px;border-radius:12px;font-size:12px;font-weight:bold;transition:all .3s ease}
+      .connection-badge.connected{background:#10b981;color:#fff}
+      .connection-badge.disconnected{background:#ef4444;color:#fff}
+      .connection-badge.degraded{background:#f59e0b;color:#fff}
+      .connection-badge.error{background:#dc2626;color:#fff;animation:pulse 2s infinite}
+      @keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
+      .connection-details{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-top:8px;font-size:14px;color:#111}
+      .connection-status{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+      .status-icon{font-size:16px}
+      .reconnect-btn{background:#3b82f6;color:#fff;border:none;padding:6px 12px;border-radius:4px;cursor:pointer;margin-top:8px}
+      .reconnect-btn:hover{background:#2563eb}
+    </style>
+    <script>
+    (function(){
+      function ensureDetailsPanel(){ var host=document.getElementById('data-source-details'); if(!host) return null; var el=document.getElementById('connectionDetails'); if(!el){ el=document.createElement('div'); el.id='connectionDetails'; el.className='connection-details'; host.appendChild(el) } return el }
+      function updateConnectionDetails(status, text){ var panel=ensureDetailsPanel(); if(!panel) return; var map={ connected:{ icon:'✅', desc:'连接正常，数据实时更新', adv:'所有功能可用' }, disconnected:{ icon:'❌', desc:'连接已断开', adv:'请检查网络连接' }, degraded:{ icon:'⚠️', desc:'连接质量下降', adv:'部分数据可能延迟' }, error:{ icon:'🚨', desc:'连接失败', adv:'请刷新页面或检查网络' } }; var info=map[status]||map.disconnected; panel.innerHTML='<div class="connection-status"><span class="status-icon">'+info.icon+'</span><span class="status-text">'+String(text||'')+'</span></div><div class="connection-description">'+info.desc+'</div><div class="connection-advice">'+info.adv+'</div>'+(status==='error'?'<button class="reconnect-btn" id="reconnectBtn">重新连接</button>':''); var btn=document.getElementById('reconnectBtn'); if(btn){ btn.addEventListener('click', function(){ try{ if(window.connectionPool && typeof window.connectionPool.reconnect==='function'){ window.connectionPool.reconnect() } else { location.reload() } }catch(_){ } }) } }
+      function showTemporaryToast(message, type, duration){ if(window.showToast){ try{ window.showToast(message, type, duration) }catch(_){ } } else { try{ console.log(String(type||'info').toUpperCase()+': '+String(message||'')) }catch(_){ } } }
+      function updateConnectionBadge(status, text){ var badge=document.getElementById('connectionBadge')||document.getElementById('data-source-status'); var textEl=document.getElementById('connectionStatusText'); if(badge){ var cls='connection-badge '+String(status||''); if(badge.id==='data-source-status'){ badge.classList.remove('connected'); if(status==='connected') badge.classList.add('connected') } else { badge.className=cls } } if(textEl){ textEl.textContent=String(text||'') } updateConnectionDetails(status, text) }
+      try{ if(window.eventBus){ window.eventBus.on('connection.connected', function(){ updateConnectionBadge('connected','已连接') }); window.eventBus.on('connection.disconnected', function(){ updateConnectionBadge('disconnected','已断开') }); window.eventBus.on('connection.degraded', function(d){ updateConnectionBadge('degraded','连接降级: '+String(d&&d.reason||'')); showTemporaryToast('连接质量下降: '+String(d&&d.reason||''),'warning',5000) }); window.eventBus.on('connection.maxReconnectAttemptsReached', function(){ updateConnectionBadge('error','连接失败'); var ok=false; try{ if(window.showModal){ window.showModal({ title:'连接失败', message:'无法建立稳定连接，请检查网络后重试', type:'error', actions:[{ text:'刷新页面', action:function(){ location.reload() } },{ text:'重试连接', action:function(){ try{ window.connectionPool && window.connectionPool.reconnect() }catch(_){ } } }] }); ok=true } }catch(_){ } if(!ok){ try{ if(confirm('连接失败，是否刷新页面？')) location.reload() }catch(_){ } } }) } }catch(_){ }
+    })();
+    </script>
+    <script>
+    (function(){
+      function formatVolume(n){ try{ var v=Number(n||0); if(!(v>0)) return '0'; if(v>=1e9) return (v/1e9).toFixed(2)+'B'; if(v>=1e6) return (v/1e6).toFixed(2)+'M'; if(v>=1e3) return (v/1e3).toFixed(2)+'K'; return v.toFixed(0) }catch(_){ return String(n||'0') } }
+      try{ if(window.eventBus){ window.eventBus.on('market.statsUpdated', function(stats){ try{ var volEl=document.getElementById('total-volume'); if(volEl) volEl.textContent=formatVolume(stats && stats.totalVolume); var apEl=document.getElementById('active-pairs'); if(apEl) apEl.textContent=String(stats && stats.activePairs || 0) }catch(_){ } }) } }catch(_){ }
+    })();
+    </script>
+    <script>
+    (function(){
+      function getCurrentMarketSymbols(){ try{ var els=document.querySelectorAll('[data-symbol]'); var arr=Array.from(els).map(function(el){ return el.getAttribute('data-symbol') }).filter(Boolean); if(arr.length) return arr; return Array.isArray(window.currentSymbols)? window.currentSymbols: [] }catch(_){ return [] } }
+      function formatPrice(p){ var n=Number(p||0); if(!(n>0)) return '-'; if(n>=1) return n.toFixed(2); if(n>=0.01) return n.toFixed(4); return n.toFixed(6) }
+      function updateMarketTicker(t){ try{ var sym=String(t&&t.symbol||'').toUpperCase(); var row=document.querySelector('[data-symbol="'+sym+'"]'); if(!row) return; var priceEl=row.querySelector('.price-cell'); if(priceEl && t.price!==undefined){ priceEl.textContent=formatPrice(t.price); priceEl.classList.add('price-update-highlight'); setTimeout(function(){ priceEl.classList.remove('price-update-highlight') }, 1000) } var chEl=row.querySelector('.change-cell'); var pct=(t.change_percent_24h!==undefined)? Number(t.change_percent_24h): ((t.change_24h!==undefined&&t.price)? Number(t.change_24h): undefined); if(chEl && pct!==undefined){ var pos=pct>=0; chEl.textContent=(pos?'+':'')+pct.toFixed(2)+'%'; chEl.className='change-cell '+(pos?'positive':'negative'); chEl.classList.add('change-update-highlight'); setTimeout(function(){ chEl.classList.remove('change-update-highlight') }, 1000) } }catch(_){ }
+      }
+      document.addEventListener('DOMContentLoaded', function(){ try{ var s=document.createElement('script'); s.src='/js/data-source-manager.js'; s.onload=function(){ try{ var mgr=new window.DataSourceManager(); window.marketDataSourceManager=mgr; if(window.eventBus){ window.eventBus.on('connection.connected', function(){ try{ var syms=getCurrentMarketSymbols(); syms.forEach(function(sym){ mgr.subscribe(sym, 'ticker') }); var badge=document.getElementById('data-source-status'); if(badge) badge.style.display='block'; badge && badge.classList.add('connected') }catch(_){ } }); window.eventBus.on('connection.disconnected', function(){ try{ var badge=document.getElementById('data-source-status'); badge && badge.classList.remove('connected') }catch(_){ } }); window.eventBus.on('data.ticker', function(t){ try{ updateMarketTicker(t); var lt=document.getElementById('last-update-time'); if(lt){ var d=new Date(); lt.textContent=d.toLocaleTimeString() } }catch(_){ } }) } mgr.start(); var badge=document.getElementById('data-source-status'); var panel=document.getElementById('data-source-details'); if(badge && panel){ badge.addEventListener('click', function(){ panel.style.display=(panel.style.display==='none'||!panel.style.display)? 'block':'none' }) } }catch(_){ } }; document.head.appendChild(s) }catch(_){ } })
+    })();
+    </script>
+    <script>
+    (function(){
+      function updateMarketTitle(tabType){ try{ var el=document.getElementById('market-title'); if(!el) return; var map={ spot:'现货市场', contract:'合约市场', favorites:'自选列表' }; el.textContent = map[tabType] || '市场' }catch(_){ } }
+      document.addEventListener('DOMContentLoaded', function(){ try{ var tabs=document.getElementById('market-tabs'); if(tabs){ tabs.addEventListener('click', function(e){ var btn=e.target && e.target.closest('.market-tab'); if(!btn) return; var t=btn.getAttribute('data-tab'); try{ document.dispatchEvent(new CustomEvent('marketTabChanged',{ detail:{ tab:t } })) }catch(_){ } try{ if(window.eventBus) window.eventBus.emit('market.tabChanged', { tab:t }) }catch(_){ } updateMarketTitle(t) }) } var active=document.querySelector('.market-tab.active'); updateMarketTitle(active? active.getAttribute('data-tab'): 'spot') }catch(_){ } })
+      document.addEventListener('marketTabChanged', function(ev){ try{ var tab=(ev&&ev.detail&&ev.detail.tab)||'spot'; updateMarketTitle(tab) }catch(_){ } })
+      try{ if(window.eventBus){ window.eventBus.on('market.tabChanged', function(d){ try{ var cur=d&&d.tab; var all=document.querySelectorAll('.market-tab'); all && all.forEach(function(btn){ var on=btn.getAttribute('data-tab')===cur; btn.classList.toggle('active', on) }) }catch(_){ } }) } }catch(_){ }
+    })();
+    </script>
+  </body>
+</html>

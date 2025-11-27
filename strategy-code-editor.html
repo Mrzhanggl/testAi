@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>策略代码编辑器 - 策略交易中心</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <script>
+    try {
+      (function(){
+        var RealWS = window.WebSocket;
+        window.WebSocket = function(url, protocols){
+          try {
+            var u = String(url||'');
+            if (u.includes('5173') || u.includes('vite')) {
+              return { close:function(){}, addEventListener:function(){}, removeEventListener:function(){}, send:function(){}, readyState:3 };
+            }
+          } catch(_){}
+          return new RealWS(url, protocols);
+        };
+        window.__vite__ = { disableHMR: true };
+      })();
+    } catch(_){}
+    </script>
+    <div class="code-editor-container">
+        <!-- Header -->
+        <header class="editor-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <button class="btn-back" onclick="window.location.href='strategy-creation.html'">
+                        ← 返回
+                    </button>
+                    <h1 class="editor-title">策略代码编辑器</h1>
+                </div>
+                <div class="header-actions">
+                    <input type="text" id="strategyCategory" placeholder="策略分类" title="策略分类" style="background: rgba(255,255,255,0.9); border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 8px; font-size: 12px; width: 140px; margin-right: 8px;" onchange="window.updateStrategyCategory(this.value)" onkeypress="if(event.key==='Enter') this.blur()">
+                    <button class="btn-secondary" id="saveDraftBtn">💾 保存草稿</button>
+                    <button class="btn-primary" id="saveStrategyBtn">保存策略</button>
+                    <button class="btn-secondary" id="exportBtn">⬇️ 导出代码</button>
+                    <label class="btn-secondary" style="cursor:pointer;">
+                        ⬆️ 导入代码
+                        <input type="file" id="importFileInput" accept=".pine,.txt" style="display:none;" />
+                    </label>
+                </div>
+            </div>
+        </header>
+
+        <!-- Editor Workspace -->
+        <div class="editor-workspace">
+            <!-- Left Panel - File Explorer & Templates -->
+            <aside class="editor-sidebar">
+                <div class="sidebar-section">
+                    <div class="section-header">
+                        <h3>📁 文件管理</h3>
+                        <button class="section-action-btn" id="newFileBtn" title="新建文件">➕</button>
+                    </div>
+                    <div class="file-tree" id="fileTree">
+                        <div class="file-item active" data-file="main">
+                            <span class="file-icon">📄</span>
+                            <span class="file-name">main.pine</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="section-header">
+                        <h3>📚 策略模板</h3>
+                        <button class="section-action-btn" id="refreshTemplatesBtn" title="刷新模板">🔄</button>
+                    </div>
+                    <div class="template-list" id="templateList">
+                        <div class="template-item" data-template="moving-average">
+                            <div class="template-icon">📊</div>
+                            <div class="template-info">
+                                <div class="template-name">移动平均线策略</div>
+                                <div class="template-desc">基于均线交叉的趋势跟踪</div>
+                            </div>
+                        </div>
+                        <div class="template-item" data-template="rsi-strategy">
+                            <div class="template-icon">📈</div>
+                            <div class="template-info">
+                                <div class="template-name">RSI超买超卖</div>
+                                <div class="template-desc">RSI指标交易策略</div>
+                            </div>
+                        </div>
+                        <div class="template-item" data-template="macd-strategy">
+                            <div class="template-icon">💹</div>
+                            <div class="template-info">
+                                <div class="template-name">MACD策略</div>
+                                <div class="template-desc">MACD金叉死叉交易</div>
+                            </div>
+                        </div>
+                        <div class="template-item" data-template="bollinger-bands">
+                            <div class="template-icon">📉</div>
+                            <div class="template-info">
+                                <div class="template-name">布林带策略</div>
+                                <div class="template-desc">布林带突破交易</div>
+                            </div>
+                        </div>
+                        <div class="template-item" data-template="volume-strategy">
+                            <div class="template-icon">📊</div>
+                            <div class="template-info">
+                                <div class="template-name">成交量策略</div>
+                                <div class="template-desc">量价配合交易</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Editor Area -->
+            <main class="editor-main">
+                <!-- Editor Tabs -->
+                <div class="editor-tabs" id="editorTabs">
+                    <div class="tab active" data-file="main">
+                        <span class="tab-name">main.pine</span>
+                        <button class="tab-close">✕</button>
+                    </div>
+                </div>
+
+                <!-- Code Editor -->
+                <div class="code-editor-wrapper">
+                    <div class="line-numbers" id="lineNumbers"></div>
+                    <textarea 
+                        class="code-editor" 
+                        id="codeEditor" 
+                        placeholder="// 在这里编写您的Pine Script策略代码...
+//@version=5
+strategy('我的策略', overlay=true)
+
+// 在这里添加您的策略逻辑"
+                        spellcheck="false"
+                    ></textarea>
+                </div>
+
+                <!-- Editor Status Bar -->
+                <div class="editor-status">
+                    <div class="status-left">
+                        <span class="status-item" id="cursorPosition">行 1, 列 1</span>
+                        <span class="status-item" id="fileEncoding">UTF-8</span>
+                        <span class="status-item" id="fileType">Pine Script v5</span>
+                    </div>
+                    <div class="status-right">
+                        <span class="status-item" id="codeLength">0 字符</span>
+                        <span class="status-item" id="syntaxStatus">✅ 语法正确</span>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Right Panel - Help & Parameters -->
+            <aside class="editor-help-panel">
+                <div class="help-tabs">
+                    <button class="help-tab active" data-tab="help">📖 帮助</button>
+                    <button class="help-tab" data-tab="params">⚙️ 参数</button>
+                    <button class="help-tab" data-tab="console">📋 控制台</button>
+                </div>
+
+                <div class="help-content" id="helpContent">
+                    <!-- Help Content -->
+                    <div class="help-section active" data-section="help">
+                        <div class="help-header">
+                            <h3>Pine Script 语法</h3>
+                            <button class="help-action-btn" id="collapseHelpBtn">▼</button>
+                        </div>
+                        <div class="help-body">
+                            <div class="help-item">
+                                <div class="help-title">策略声明</div>
+                                <div class="help-code">strategy(title, overlay=true)</div>
+                            </div>
+                            <div class="help-item">
+                                <div class="help-title">输入参数</div>
+                                <div class="help-code">length = input.int(14, "周期")</div>
+                            </div>
+                            <div class="help-item">
+                                <div class="help-title">指标计算</div>
+                                <div class="help-code">sma = ta.sma(close, length)</div>
+                            </div>
+                            <div class="help-item">
+                                <div class="help-title">交易信号</div>
+                                <div class="help-code">if crossover(sma, close)
+    strategy.entry("买入", strategy.long)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Parameters Content -->
+                    <div class="help-section" data-section="params">
+                        <div class="help-header">
+                            <h3>策略参数</h3>
+                            <button class="help-action-btn" id="addParamBtn">➕</button>
+                        </div>
+                        <div class="params-list" id="paramsList">
+                            <div class="param-item">
+                                <div class="param-name">fastLength</div>
+                                <div class="param-type">int</div>
+                                <div class="param-value">12</div>
+                                <button class="param-edit">✏️</button>
+                            </div>
+                            <div class="param-item">
+                                <div class="param-name">slowLength</div>
+                                <div class="param-type">int</div>
+                                <div class="param-value">26</div>
+                                <button class="param-edit">✏️</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Console Content -->
+                    <div class="help-section" data-section="console">
+                        <div class="help-header">
+                            <h3>输出控制台</h3>
+                            <button class="help-action-btn" id="clearConsoleBtn">🗑️</button>
+                        </div>
+                        <div class="console-output" id="consoleOutput">
+                            <div class="console-line info">
+                                <span class="console-time">14:30:15</span>
+                                <span class="console-text">代码编辑器已加载</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="editor-toolbar">
+            <div class="toolbar-group">
+                <button class="toolbar-btn" id="runBtn" title="运行策略" style="display:none;">▶️ 运行</button>
+                <button class="toolbar-btn" id="compileBtn" title="编译检查">🔧 编译</button>
+                <button class="toolbar-btn" id="formatBtn" title="格式化代码">🎨 格式化</button>
+            </div>
+            <div class="toolbar-separator"></div>
+            <div class="toolbar-group">
+                <button class="toolbar-btn" id="undoBtn" title="撤销">↶ 撤销</button>
+                <button class="toolbar-btn" id="redoBtn" title="重做">↷ 重做</button>
+            </div>
+            <div class="toolbar-separator"></div>
+            <div class="toolbar-group">
+                <button class="toolbar-btn" id="findBtn" title="查找">🔍 查找</button>
+                <button class="toolbar-btn" id="replaceBtn" title="替换">🔄 替换</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Find/Replace Modal -->
+    <div class="modal-overlay" id="findModalOverlay">
+        <div class="find-modal" id="findModal">
+            <div class="modal-header">
+                <h3>查找与替换</h3>
+                <button class="modal-close" id="findModalClose">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="find-group">
+                    <label>查找:</label>
+                    <input type="text" id="findInput" placeholder="输入要查找的文本">
+                </div>
+                <div class="find-group">
+                    <label>替换:</label>
+                    <input type="text" id="replaceInput" placeholder="输入替换文本">
+                </div>
+                <div class="find-options">
+                    <label><input type="checkbox" id="caseSensitive"> 区分大小写</label>
+                    <label><input type="checkbox" id="wholeWord"> 全词匹配</label>
+                    <label><input type="checkbox" id="useRegex"> 使用正则</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="findCancelBtn">取消</button>
+                <button class="btn-primary" id="findNextBtn">查找下一个</button>
+                <button class="btn-primary" id="replaceBtn">替换</button>
+                <button class="btn-primary" id="replaceAllBtn">全部替换</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Parameter Edit Modal -->
+    <div class="modal-overlay" id="paramModalOverlay">
+        <div class="param-modal" id="paramModal">
+            <div class="modal-header">
+                <h3 id="paramModalTitle">编辑参数</h3>
+                <button class="modal-close" id="paramModalClose">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="param-form">
+                    <div class="form-group">
+                        <label>参数名称:</label>
+                        <input type="text" id="paramNameInput" placeholder="参数名称">
+                    </div>
+                    <div class="form-group">
+                        <label>参数类型:</label>
+                        <select id="paramTypeInput">
+                            <option value="int">整数 (int)</option>
+                            <option value="float">浮点数 (float)</option>
+                            <option value="bool">布尔值 (bool)</option>
+                            <option value="string">字符串 (string)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>默认值:</label>
+                        <input type="text" id="paramValueInput" placeholder="默认值">
+                    </div>
+                    <div class="form-group">
+                        <label>描述:</label>
+                        <textarea id="paramDescInput" placeholder="参数描述"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="paramCancelBtn">取消</button>
+                <button class="btn-primary" id="paramSaveBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    
+    <script>
+        // Strategy Code Editor JavaScript
+        class StrategyCodeEditor {
+            constructor() {
+                this.currentFile = 'main';
+                this.files = {
+                    'main': {
+                        name: 'main.pine',
+                        content: this.getDefaultCode(),
+                        modified: false
+                    }
+                };
+                this.editor = null;
+                this.params = [
+                    { name: 'fastLength', type: 'int', value: '12', desc: '快速均线周期' },
+                    { name: 'slowLength', type: 'int', value: '26', desc: '慢速均线周期' }
+                ];
+                
+                this.initializeEditor();
+            }
+
+            getDefaultCode() {
+                return `//@version=5
+strategy("移动平均线策略", overlay=true, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=10)
+
+// 输入参数
+fastLength = input.int(12, "快速均线周期", minval=1)
+slowLength = input.int(26, "慢速均线周期", minval=1)
+stopLoss = input.float(2.0, "止损百分比(%)", minval=0.1, maxval=10)
+takeProfit = input.float(5.0, "止盈百分比(%)", minval=0.1, maxval=20)
+
+// 计算均线
+fastMA = ta.sma(close, fastLength)
+slowMA = ta.sma(close, slowLength)
+
+// 绘制均线
+plot(fastMA, color=color.blue, linewidth=2, title="快速均线")
+plot(slowMA, color=color.red, linewidth=2, title="慢速均线")
+
+// 交易信号
+longCondition = ta.crossover(fastMA, slowMA)
+shortCondition = ta.crossunder(fastMA, slowMA)
+
+// 执行交易
+if (longCondition)
+    strategy.entry("买入", strategy.long)
+    
+if (shortCondition)
+    strategy.entry("卖出", strategy.short)
+
+// 设置止盈止损
+strategy.exit("止盈止损", "买入", stop=close * (1 - stopLoss/100), limit=close * (1 + takeProfit/100))
+strategy.exit("止盈止损", "卖出", stop=close * (1 + stopLoss/100), limit=close * (1 - takeProfit/100))
+
+// 绘制交易标记
+plotshape(longCondition, style=shape.triangleup, location=location.belowbar, color=color.green, size=size.small, title="买入信号")
+plotshape(shortCondition, style=shape.triangledown, location=location.abovebar, color=color.red, size=size.small, title="卖出信号")`;
+            }
+
+            initializeEditor() {
+                this.setupEventListeners();
+                this.setupEditor();
+                this.loadFile('main');
+                this.updateLineNumbers();
+                this.updateStatusBar();
+                this.loadParams();
+            }
+
+            setupEventListeners() {
+                // Navigation
+                document.getElementById('saveDraftBtn').addEventListener('click', () => this.saveDraft());
+                document.getElementById('saveStrategyBtn').addEventListener('click', () => this.saveStrategy());
+                document.getElementById('exportBtn').addEventListener('click', () => this.exportCode());
+                document.getElementById('importFileInput').addEventListener('change', (e) => this.importCode(e));
+
+                // Editor actions
+                const runBtn = document.getElementById('runBtn');
+                if (runBtn) runBtn.addEventListener('click', () => this.runStrategy());
+                document.getElementById('compileBtn').addEventListener('click', () => this.compileStrategy());
+                document.getElementById('formatBtn').addEventListener('click', () => this.formatCode());
+                document.getElementById('undoBtn').addEventListener('click', () => this.undo());
+                document.getElementById('redoBtn').addEventListener('click', () => this.redo());
+                document.getElementById('findBtn').addEventListener('click', () => this.showFindModal());
+                document.getElementById('replaceBtn').addEventListener('click', () => this.showFindModal());
+
+                // File management
+                document.getElementById('newFileBtn').addEventListener('click', () => this.newFile());
+                document.getElementById('refreshTemplatesBtn').addEventListener('click', () => this.refreshTemplates());
+
+                // Template loading
+                document.querySelectorAll('.template-item').forEach(item => {
+                    item.addEventListener('click', () => this.loadTemplate(item.dataset.template));
+                });
+
+                // Help tabs
+                document.querySelectorAll('.help-tab').forEach(tab => {
+                    tab.addEventListener('click', () => this.switchHelpTab(tab.dataset.tab));
+                });
+
+                // Parameter management
+                document.getElementById('addParamBtn').addEventListener('click', () => this.showParamModal());
+                document.getElementById('clearConsoleBtn').addEventListener('click', () => this.clearConsole());
+
+                // Modal controls
+                this.setupModalListeners();
+
+                // Code editor events
+                const codeEditor = document.getElementById('codeEditor');
+                codeEditor.addEventListener('input', () => this.onCodeChange());
+                codeEditor.addEventListener('scroll', () => this.syncScroll());
+                codeEditor.addEventListener('keydown', (e) => this.onKeyDown(e));
+            }
+
+            setupModalListeners() {
+                // Find modal
+                document.getElementById('findModalClose').addEventListener('click', () => this.closeFindModal());
+                document.getElementById('findCancelBtn').addEventListener('click', () => this.closeFindModal());
+                document.getElementById('findNextBtn').addEventListener('click', () => this.findNext());
+                document.getElementById('replaceBtn').addEventListener('click', () => this.replace());
+                document.getElementById('replaceAllBtn').addEventListener('click', () => this.replaceAll());
+                document.getElementById('findModalOverlay').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('findModalOverlay')) {
+                        this.closeFindModal();
+                    }
+                });
+
+                // Parameter modal
+                document.getElementById('paramModalClose').addEventListener('click', () => this.closeParamModal());
+                document.getElementById('paramCancelBtn').addEventListener('click', () => this.closeParamModal());
+                document.getElementById('paramSaveBtn').addEventListener('click', () => this.saveParam());
+                document.getElementById('paramModalOverlay').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('paramModalOverlay')) {
+                        this.closeParamModal();
+                    }
+                });
+            }
+
+            setupEditor() {
+                const codeEditor = document.getElementById('codeEditor');
+                const lineNumbers = document.getElementById('lineNumbers');
+
+                // Auto-resize textarea
+                codeEditor.addEventListener('input', () => {
+                    codeEditor.style.height = 'auto';
+                    codeEditor.style.height = codeEditor.scrollHeight + 'px';
+                });
+            }
+
+            loadFile(fileId) {
+                const file = this.files[fileId];
+                if (!file) return;
+
+                this.currentFile = fileId;
+                const codeEditor = document.getElementById('codeEditor');
+                codeEditor.value = file.content;
+                
+                this.updateLineNumbers();
+                this.updateStatusBar();
+                this.highlightActiveFile(fileId);
+            }
+
+            saveCurrentFile() {
+                const codeEditor = document.getElementById('codeEditor');
+                this.files[this.currentFile].content = codeEditor.value;
+                this.files[this.currentFile].modified = true;
+            }
+
+            newFile() {
+                const fileName = prompt('请输入文件名 (不需要.pine后缀):');
+                if (!fileName) return;
+
+                const fileId = 'file_' + Date.now();
+                this.files[fileId] = {
+                    name: fileName + '.pine',
+                    content: this.getDefaultCode(),
+                    modified: true
+                };
+
+                this.addFileTab(fileId);
+                this.loadFile(fileId);
+            }
+
+            addFileTab(fileId) {
+                const file = this.files[fileId];
+                const tabsContainer = document.getElementById('editorTabs');
+                
+                const tab = document.createElement('div');
+                tab.className = 'tab';
+                tab.dataset.file = fileId;
+                tab.innerHTML = `
+                    <span class="tab-name">${file.name}</span>
+                    <button class="tab-close">✕</button>
+                `;
+
+                tab.addEventListener('click', (e) => {
+                    if (!e.target.classList.contains('tab-close')) {
+                        this.loadFile(fileId);
+                    }
+                });
+
+                tab.querySelector('.tab-close').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.closeFile(fileId);
+                });
+
+                tabsContainer.appendChild(tab);
+            }
+
+            closeFile(fileId) {
+                if (Object.keys(this.files).length <= 1) {
+                    this.showNotification('至少需要保留一个文件', 'warning');
+                    return;
+                }
+
+                delete this.files[fileId];
+                const tab = document.querySelector(`[data-file="${fileId}"].tab`);
+                if (tab) tab.remove();
+
+                if (this.currentFile === fileId) {
+                    const remainingFileId = Object.keys(this.files)[0];
+                    this.loadFile(remainingFileId);
+                }
+            }
+
+            highlightActiveFile(fileId) {
+                document.querySelectorAll('.file-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                document.querySelectorAll('.tab').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+
+                const fileItem = document.querySelector(`[data-file="${fileId}"].file-item`);
+                const tab = document.querySelector(`[data-file="${fileId}"].tab`);
+                
+                if (fileItem) fileItem.classList.add('active');
+                if (tab) tab.classList.add('active');
+            }
+
+            loadTemplate(templateId) {
+                const templates = {
+                    'moving-average': this.getMovingAverageTemplate(),
+                    'rsi-strategy': this.getRSITemplate(),
+                    'macd-strategy': this.getMACDTemplate(),
+                    'bollinger-bands': this.getBollingerTemplate(),
+                    'volume-strategy': this.getVolumeTemplate()
+                };
+
+                const template = templates[templateId];
+                if (template) {
+                    const codeEditor = document.getElementById('codeEditor');
+                    codeEditor.value = template;
+                    this.onCodeChange();
+                    this.showNotification('模板已加载', 'success');
+                }
+            }
+
+            getMovingAverageTemplate() {
+                return `//@version=5
+strategy("移动平均线交叉策略", overlay=true)
+
+// 输入参数
+fastLength = input.int(12, "快速均线周期", minval=1)
+slowLength = input.int(26, "慢速均线周期", minval=1)
+
+// 计算均线
+fastMA = ta.sma(close, fastLength)
+slowMA = ta.sma(close, slowLength)
+
+// 绘制均线
+plot(fastMA, color=color.blue, title="快速均线")
+plot(slowMA, color=color.red, title="慢速均线")
+
+// 交易信号
+longCondition = ta.crossover(fastMA, slowMA)
+shortCondition = ta.crossunder(fastMA, slowMA)
+
+// 执行交易
+if (longCondition)
+    strategy.entry("买入", strategy.long)
+    
+if (shortCondition)
+    strategy.entry("卖出", strategy.short)
+
+// 绘制交易信号
+plotshape(longCondition, style=shape.triangleup, location=location.belowbar, color=color.green, title="买入信号")
+plotshape(shortCondition, style=shape.triangledown, location=location.abovebar, color=color.red, title="卖出信号")`;
+            }
+
+            getRSITemplate() {
+                return `//@version=5
+strategy("RSI超买超卖策略", overlay=true)
+
+// 输入参数
+rsiLength = input.int(14, "RSI周期", minval=1)
+oversoldLevel = input.int(30, "超卖线", minval=1, maxval=50)
+overboughtLevel = input.int(70, "超买线", minval=50, maxval=100)
+
+// 计算RSI
+rsi = ta.rsi(close, rsiLength)
+
+// 交易信号
+longCondition = ta.crossover(rsi, oversoldLevel)
+shortCondition = ta.crossunder(rsi, overboughtLevel)
+
+// 执行交易
+if (longCondition)
+    strategy.entry("买入", strategy.long)
+    
+if (shortCondition)
+    strategy.entry("卖出", strategy.short)
+
+// 绘制RSI水平线
+hline(oversoldLevel, "超卖线", color=color.green)
+hline(overboughtLevel, "超买线", color=color.red)
+
+// 在图表上显示RSI值
+var label rsiLabel = na
+if barstate.islast
+    rsiLabel := label.new(x=bar_index, y=high, text="RSI: " + str.tostring(rsi), color=rsi > overboughtLevel ? color.red : rsi < oversoldLevel ? color.green : color.blue)`;
+            }
+
+            getMACDTemplate() {
+                return `//@version=5
+strategy("MACD策略", overlay=true)
+
+// 输入参数
+fastLength = input.int(12, "快速EMA周期")
+slowLength = input.int(26, "慢速EMA周期")
+signalSmoothing = input.int(9, "信号线平滑")
+
+// 计算MACD
+[macdLine, signalLine, histLine] = ta.macd(close, fastLength, slowLength, signalSmoothing)
+
+// 交易信号
+longCondition = ta.crossover(macdLine, signalLine)
+shortCondition = ta.crossunder(macdLine, signalLine)
+
+// 执行交易
+if (longCondition)
+    strategy.entry("买入", strategy.long)
+    
+if (shortCondition)
+    strategy.entry("卖出", strategy.short)
+
+// 绘制MACD指标（在独立窗口）
+plot(macdLine, color=color.blue, title="MACD线")
+plot(signalLine, color=color.red, title="信号线")
+plot(histLine, color=color.gray, style=plot.style_histogram, title="柱状图")`;
+            }
+
+            getBollingerTemplate() {
+                return `//@version=5
+strategy("布林带突破策略", overlay=true)
+
+// 输入参数
+length = input.int(20, "布林带周期")
+mult = input.float(2.0, "标准差倍数")
+
+// 计算布林带
+basis = ta.sma(close, length)
+dev = mult * ta.stdev(close, length)
+upper = basis + dev
+lower = basis - dev
+
+// 绘制布林带
+plot(basis, color=color.orange, title="中轨")
+plot(upper, color=color.red, title="上轨")
+plot(lower, color=color.green, title="下轨")
+
+// 填充布林带
+fill(plot(basis), plot(upper), color=color.red, transp=90)
+fill(plot(basis), plot(lower), color=color.green, transp=90)
+
+// 交易信号
+longCondition = close > upper
+shortCondition = close < lower
+
+// 执行交易
+if (longCondition)
+    strategy.entry("买入", strategy.long)
+    
+if (shortCondition)
+    strategy.entry("卖出", strategy.short)`;
+            }
+
+            getVolumeTemplate() {
+                return `//@version=5
+strategy("成交量突破策略", overlay=true)
+
+// 输入参数
+volumeLength = input.int(20, "成交量均线周期")
+priceChangeThreshold = input.float(2.0, "价格变动阈值(%)")
+volumeMultiplier = input.float(1.5, "成交量倍数")
+
+// 计算成交量均线
+volumeMA = ta.sma(volume, volumeLength)
+
+// 计算价格变化
+priceChange = (close - close[1]) / close[1] * 100
+
+// 交易信号
+volumeSpike = volume > volumeMA * volumeMultiplier
+priceMove = math.abs(priceChange) > priceChangeThreshold
+
+longCondition = volumeSpike and priceChange > 0 and priceMove
+shortCondition = volumeSpike and priceChange < 0 and priceMove
+
+// 执行交易
+if (longCondition)
+    strategy.entry("买入", strategy.long)
+    
+if (shortCondition)
+    strategy.entry("卖出", strategy.short)
+
+// 绘制成交量（在独立窗口）
+plot(volume, color=color.blue, title="成交量")
+plot(volumeMA, color=color.red, title="成交量均线")`;
+            }
+
+            switchHelpTab(tabName) {
+                document.querySelectorAll('.help-tab').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                document.querySelectorAll('.help-section').forEach(section => {
+                    section.classList.remove('active');
+                });
+
+                document.querySelector(`[data-tab="${tabName}"].help-tab`).classList.add('active');
+                document.querySelector(`[data-section="${tabName}"].help-section`).classList.add('active');
+            }
+
+            onCodeChange() {
+                this.saveCurrentFile();
+                this.updateLineNumbers();
+                this.updateStatusBar();
+                this.validateSyntax();
+            }
+
+            updateLineNumbers() {
+                const codeEditor = document.getElementById('codeEditor');
+                const lineNumbers = document.getElementById('lineNumbers');
+                const lines = codeEditor.value.split('\n');
+                
+                lineNumbers.innerHTML = lines.map((_, i) => 
+                    `<div class="line-number">${i + 1}</div>`
+                ).join('');
+            }
+
+            syncScroll() {
+                const codeEditor = document.getElementById('codeEditor');
+                const lineNumbers = document.getElementById('lineNumbers');
+                lineNumbers.scrollTop = codeEditor.scrollTop;
+            }
+
+            updateStatusBar() {
+                const codeEditor = document.getElementById('codeEditor');
+                const content = codeEditor.value;
+                const cursorPos = codeEditor.selectionStart;
+                const lines = content.substring(0, cursorPos).split('\n');
+                const currentLine = lines.length;
+                const currentCol = lines[lines.length - 1].length + 1;
+
+                document.getElementById('cursorPosition').textContent = `行 ${currentLine}, 列 ${currentCol}`;
+                document.getElementById('codeLength').textContent = `${content.length} 字符`;
+            }
+
+            validateSyntax() {
+                // Simple syntax validation
+                const codeEditor = document.getElementById('codeEditor');
+                const content = codeEditor.value;
+                const syntaxStatus = document.getElementById('syntaxStatus');
+                
+                let hasErrors = false;
+                let errorMessage = '';
+
+                // Check for basic syntax errors
+                if (!content.includes('//@version=')) {
+                    hasErrors = true;
+                    errorMessage = '缺少版本声明';
+                } else if (!content.includes('strategy(')) {
+                    hasErrors = true;
+                    errorMessage = '缺少策略声明';
+                }
+
+                if (hasErrors) {
+                    syntaxStatus.textContent = `❌ ${errorMessage}`;
+                    syntaxStatus.style.color = '#ef4444';
+                } else {
+                    syntaxStatus.textContent = '✅ 语法正确';
+                    syntaxStatus.style.color = '#10b981';
+                }
+            }
+
+            onKeyDown(e) {
+                // Handle keyboard shortcuts
+                if (e.ctrlKey || e.metaKey) {
+                    switch (e.key) {
+                        case 's':
+                            e.preventDefault();
+                            this.saveDraft();
+                            break;
+                        case 'z':
+                            e.preventDefault();
+                            if (e.shiftKey) {
+                                this.redo();
+                            } else {
+                                this.undo();
+                            }
+                            break;
+                        case 'f':
+                            e.preventDefault();
+                            this.showFindModal();
+                            break;
+                    }
+                }
+            }
+
+            runStrategy() {
+                this.showNotification('策略运行功能开发中...', 'info');
+                this.addConsoleLine('info', '正在运行策略...');
+            }
+
+            exportCode() {
+                const file = this.files[this.currentFile];
+                const blob = new Blob([file.content], { type: 'text/plain;charset=utf-8' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = file.name || 'strategy.pine';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                this.showNotification('代码已导出', 'success');
+            }
+
+            importCode(e) {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const codeEditor = document.getElementById('codeEditor');
+                    codeEditor.value = String(reader.result || '');
+                    this.onCodeChange();
+                    this.showNotification('代码已导入', 'success');
+                };
+                reader.readAsText(file, 'utf-8');
+                e.target.value = '';
+            }
+
+            compileStrategy() {
+                this.addConsoleLine('info', '正在编译策略...');
+                
+                // Simulate compilation
+                setTimeout(() => {
+                    this.validateSyntax();
+                    if (document.getElementById('syntaxStatus').textContent.includes('✅')) {
+                        this.addConsoleLine('success', '策略编译成功');
+                        this.showNotification('策略编译成功', 'success');
+                    } else {
+                        this.addConsoleLine('error', '策略编译失败，请检查语法');
+                        this.showNotification('策略编译失败', 'error');
+                    }
+                }, 1000);
+            }
+
+            formatCode() {
+                const codeEditor = document.getElementById('codeEditor');
+                let content = codeEditor.value;
+                
+                // Basic formatting
+                content = content.replace(/\s+/g, ' '); // Remove extra spaces
+                content = content.replace(/\s*([{}();,])\s*/g, '$1 '); // Format punctuation
+                content = content.replace(/\n\s*\n/g, '\n'); // Remove extra blank lines
+                
+                // Indentation
+                const lines = content.split('\n');
+                let indent = 0;
+                const formattedLines = lines.map(line => {
+                    line = line.trim();
+                    if (line.includes('}')) indent = Math.max(0, indent - 1);
+                    const formattedLine = '  '.repeat(indent) + line;
+                    if (line.includes('{')) indent++;
+                    return formattedLine;
+                });
+                
+                codeEditor.value = formattedLines.join('\n');
+                this.onCodeChange();
+                this.showNotification('代码已格式化', 'success');
+            }
+
+            undo() {
+                document.execCommand('undo');
+            }
+
+            redo() {
+                document.execCommand('redo');
+            }
+
+            showFindModal() {
+                document.getElementById('findModalOverlay').style.display = 'block';
+                document.getElementById('findInput').focus();
+            }
+
+            closeFindModal() {
+                document.getElementById('findModalOverlay').style.display = 'none';
+            }
+
+            findNext() {
+                const findText = document.getElementById('findInput').value;
+                const codeEditor = document.getElementById('codeEditor');
+                const content = codeEditor.value;
+                
+                if (!findText) return;
+                
+                const startPos = codeEditor.selectionEnd;
+                const index = content.indexOf(findText, startPos);
+                
+                if (index !== -1) {
+                    codeEditor.setSelectionRange(index, index + findText.length);
+                    codeEditor.focus();
+                } else {
+                    this.showNotification('未找到匹配项', 'warning');
+                }
+            }
+
+            replace() {
+                const findText = document.getElementById('findInput').value;
+                const replaceText = document.getElementById('replaceInput').value;
+                const codeEditor = document.getElementById('codeEditor');
+                
+                if (!findText) return;
+                
+                const content = codeEditor.value;
+                const startPos = codeEditor.selectionStart;
+                const endPos = codeEditor.selectionEnd;
+                
+                if (content.substring(startPos, endPos) === findText) {
+                    codeEditor.value = content.substring(0, startPos) + replaceText + content.substring(endPos);
+                    this.onCodeChange();
+                }
+            }
+
+            replaceAll() {
+                const findText = document.getElementById('findInput').value;
+                const replaceText = document.getElementById('replaceInput').value;
+                const codeEditor = document.getElementById('codeEditor');
+                
+                if (!findText) return;
+                
+                let content = codeEditor.value;
+                const count = (content.match(new RegExp(findText, 'g')) || []).length;
+                
+                content = content.replace(new RegExp(findText, 'g'), replaceText);
+                codeEditor.value = content;
+                this.onCodeChange();
+                
+                this.showNotification(`已替换 ${count} 处`, 'success');
+            }
+
+            loadParams() {
+                const paramsList = document.getElementById('paramsList');
+                paramsList.innerHTML = this.params.map((param, index) => `
+                    <div class="param-item" data-index="${index}">
+                        <div class="param-name">${param.name}</div>
+                        <div class="param-type">${param.type}</div>
+                        <div class="param-value">${param.value}</div>
+                        <button class="param-edit" data-index="${index}">✏️</button>
+                    </div>
+                `).join('');
+
+                // Add edit listeners
+                document.querySelectorAll('.param-edit').forEach(btn => {
+                    btn.addEventListener('click', () => this.editParam(parseInt(btn.dataset.index)));
+                });
+            }
+
+            showParamModal() {
+                document.getElementById('paramModalTitle').textContent = '添加参数';
+                document.getElementById('paramNameInput').value = '';
+                document.getElementById('paramTypeInput').value = 'int';
+                document.getElementById('paramValueInput').value = '';
+                document.getElementById('paramDescInput').value = '';
+                document.getElementById('paramModalOverlay').style.display = 'block';
+            }
+
+            editParam(index) {
+                const param = this.params[index];
+                document.getElementById('paramModalTitle').textContent = '编辑参数';
+                document.getElementById('paramNameInput').value = param.name;
+                document.getElementById('paramTypeInput').value = param.type;
+                document.getElementById('paramValueInput').value = param.value;
+                document.getElementById('paramDescInput').value = param.desc || '';
+                document.getElementById('paramModalOverlay').style.display = 'block';
+                this.currentParamIndex = index;
+            }
+
+            saveParam() {
+                const name = document.getElementById('paramNameInput').value.trim();
+                const type = document.getElementById('paramTypeInput').value;
+                const value = document.getElementById('paramValueInput').value.trim();
+                const desc = document.getElementById('paramDescInput').value.trim();
+
+                if (!name || !value) {
+                    this.showNotification('请填写完整的参数信息', 'warning');
+                    return;
+                }
+
+                const param = { name, type, value, desc };
+
+                if (document.getElementById('paramModalTitle').textContent === '添加参数') {
+                    this.params.push(param);
+                } else {
+                    this.params[this.currentParamIndex] = param;
+                }
+
+                this.loadParams();
+                this.closeParamModal();
+                this.showNotification('参数已保存', 'success');
+            }
+
+            closeParamModal() {
+                document.getElementById('paramModalOverlay').style.display = 'none';
+                delete this.currentParamIndex;
+            }
+
+            addConsoleLine(type, text) {
+                const consoleOutput = document.getElementById('consoleOutput');
+                const time = new Date().toLocaleTimeString();
+                
+                const line = document.createElement('div');
+                line.className = `console-line ${type}`;
+                line.innerHTML = `
+                    <span class="console-time">${time}</span>
+                    <span class="console-text">${text}</span>
+                `;
+                
+                consoleOutput.appendChild(line);
+                consoleOutput.scrollTop = consoleOutput.scrollHeight;
+            }
+
+            clearConsole() {
+                document.getElementById('consoleOutput').innerHTML = '';
+            }
+
+            saveDraft() {
+                this.saveCurrentFile();
+                const strategyData = {
+                    files: this.files,
+                    params: this.params,
+                    timestamp: Date.now()
+                };
+                
+                sessionStorage.setItem('codeStrategyDraft', JSON.stringify(strategyData));
+                this.showNotification('草稿已保存', 'success');
+            }
+
+            nextStep() {
+                this.saveCurrentFile();
+                
+                if (Object.values(this.files).every(file => !file.content.trim())) {
+                    this.showNotification('请编写策略代码', 'warning');
+                    return;
+                }
+
+                const strategyData = {
+                    files: this.files,
+                    params: this.params,
+                    name: sessionStorage.getItem('strategyName') || '新策略'
+                };
+                
+                sessionStorage.setItem('codeStrategyData', JSON.stringify(strategyData));
+                
+                // Navigate to parameter configuration
+                window.location.href = 'strategy-parameters.html';
+            }
+
+            async saveStrategy() {
+                this.saveCurrentFile();
+                const name = sessionStorage.getItem('strategyName') || '代码策略';
+                const saveBtn = document.getElementById('saveStrategyBtn');
+                if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '保存中...'; }
+                const category = sessionStorage.getItem('strategyCategory') || '未分类';
+                const main = this.files[this.currentFile] || this.files['main'];
+                const codeText = main ? main.content : '';
+                if (!codeText.trim()) { this.showNotification('请编写策略代码', 'warning'); return }
+
+                const conditions = { 'long-open': [ { id: 'dsl_'+Date.now(), indicator: 'DSL_CODE', parameters: codeText, period: '', enabled: true } ], 'short-open': [], 'long-close': [], 'short-close': [] };
+                const matchingSettings = { longEntryMode: 'all', longEntryMinCount: 1, shortEntryMode: 'all', shortEntryMinCount: 0, longExitMode: 'any', longExitMinCount: 0, shortExitMode: 'any', shortExitMinCount: 0 };
+                const payload = {
+                    name,
+                    category,
+                    description: '',
+                    conditions: JSON.stringify(conditions),
+                    parameters: JSON.stringify({ configuration: { name, category, riskManagement: { positionSizing: 'percentage', positionSizingValue: 10 } }, matchingSettings, tradingType: 'spot', code: { files: this.files, params: this.params } })
+                };
+                try {
+                    const token = localStorage.getItem('authToken');
+                    const headers = { 'Content-Type':'application/json' };
+                    if (token) headers['Authorization'] = 'Bearer ' + token;
+                    const d = await window.apiService.saveStrategy(payload)
+                    if (d) {
+                        try { sessionStorage.setItem('justSavedName', name); } catch(_){}
+                        try { await window.apiService.prefetchIndicators('BTC/USDT','1h',300,['SMA(20)','EMA(12)','RSI(14)','MACD(12,26,9)','BB(20,2)','ADX(14)']); } catch(_){}
+                        try {
+                            if (!isDevEnv()) { this.showNotification('策略已保存', 'success'); setTimeout(()=>{ window.location.href = '/strategies.html' }, 800); return }
+                            const saved = localStorage.getItem('strategies'); let list = saved? JSON.parse(saved):[];
+                            const fp = JSON.stringify(conditions);
+                            const nameLower = String(name||'').trim().toLowerCase();
+                            if (!Array.isArray(list)) list = [];
+                            list = list.filter(function(s){
+                                try {
+                                    const sc = typeof s.conditions==='string' ? s.conditions : JSON.stringify(s.conditions);
+                                    const nm = String(s.name||'').trim().toLowerCase();
+                                    return !(nm===nameLower && sc===fp);
+                                } catch(_) { return true }
+                            });
+                            const item = { id: 'local_'+Date.now(), name, category, conditions, parameters: { configuration: { name, category, riskManagement: { positionSizing: 'percentage', positionSizingValue: 10 } }, matchingSettings, tradingType: 'spot' }, matchingSettings, backtestResults:{ metrics:{ winRate: 0, sharpeRatio: 0, maxDrawdown: 0, profitFactor: 0, totalReturn: 0 } }, status:'inactive', isSpotStrategy:true, createdAt: new Date().toISOString() };
+                            list.push(item); localStorage.setItem('strategies', JSON.stringify(list))
+                        } catch(_) {}
+                        this.showNotification('策略已保存', 'success'); setTimeout(()=>{ window.location.href = '/strategies.html' }, 800); return
+                    }
+                    throw new Error(d && d.error ? d.error : 'save_failed')
+                } catch (e) {
+                    try { sessionStorage.setItem('justSavedName', name); } catch(_){}
+                    const saved = localStorage.getItem('strategies'); let list = saved? JSON.parse(saved):[];
+                    const fp = JSON.stringify(conditions);
+                    const nameLower = String(name||'').trim().toLowerCase();
+                    if (!Array.isArray(list)) list = [];
+                    list = list.filter(function(s){
+                        try {
+                            const sc = typeof s.conditions==='string' ? s.conditions : JSON.stringify(s.conditions);
+                            const nm = String(s.name||'').trim().toLowerCase();
+                            return !(nm===nameLower && sc===fp);
+                        } catch(_) { return true }
+                    });
+                    const item = { id: 'local_'+Date.now(), name, category, conditions, parameters: { configuration: { name, category, riskManagement: { positionSizing: 'percentage', positionSizingValue: 10 } }, matchingSettings, tradingType: 'spot' }, matchingSettings, backtestResults:{ metrics:{ winRate: 0, sharpeRatio: 0, maxDrawdown: 0, profitFactor: 0, totalReturn: 0 } }, status:'inactive', isSpotStrategy:true, createdAt: new Date().toISOString() }
+                    list.push(item); localStorage.setItem('strategies', JSON.stringify(list))
+                    this.showNotification('已保存到本地策略', 'success'); setTimeout(()=>{ window.location.href = '/strategies.html' }, 800)
+                }
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = `notification notification-${type}`;
+                notification.textContent = message;
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    padding: 12px 20px;
+                    border-radius: 8px;
+                    color: white;
+                    font-weight: 500;
+                    z-index: 10000;
+                    transition: all 0.3s ease;
+                    transform: translateX(100%);
+                `;
+                
+                const colors = {
+                    success: '#10b981',
+                    warning: '#f59e0b',
+                    error: '#ef4444',
+                    info: '#06b6d4'
+                };
+                
+                notification.style.backgroundColor = colors[type] || colors.info;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(0)';
+                }, 100);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(100%)';
+                    setTimeout(() => notification.remove(), 300);
+                }, 3000);
+            }
+        }
+
+        // Initialize the code editor
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Initializing Strategy Code Editor...');
+            const editor = new StrategyCodeEditor();
+            
+            // Store editor instance for global access
+            window.strategyEditor = editor;
+
+            // Initialize category input from session
+            const cat = sessionStorage.getItem('strategyCategory') || '未分类';
+            const catInput = document.getElementById('strategyCategory');
+            if (catInput) catInput.value = cat;
+            window.updateStrategyCategory = function(v){ if (!v) return; sessionStorage.setItem('strategyCategory', String(v).trim()); };
+        });
+    </script>
+</body>
+</html>
+    <script>
+    function isDevEnv(){
+        try { const h = location.hostname; return h === 'localhost' || h === '127.0.0.1'; } catch(_) { return false }
+    }
+    </script>

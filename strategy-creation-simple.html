@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创建策略 - 策略交易中心</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="strategy-creation-container">
+        <!-- Header -->
+        <header class="creation-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <button class="btn-back" onclick="window.location.href='index.html'">
+                        ← 返回
+                    </button>
+                    <h1 class="creation-title">创建新策略</h1>
+                </div>
+                <div class="header-steps">
+                    <div class="step active">
+                        <div class="step-number">1</div>
+                        <div class="step-text">选择模式</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-text">配置策略</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-text">参数设置</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">4</div>
+                        <div class="step-text">回测验证</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">5</div>
+                        <div class="step-text">部署运行</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Trading Mode Selection -->
+        <section class="mode-selection">
+            <h2 class="section-title">选择交易模式</h2>
+            <div class="mode-cards">
+                <div class="mode-card" data-mode="spot">
+                    <div class="mode-icon">📈</div>
+                    <h3 class="mode-title">现货交易</h3>
+                    <p class="mode-description">适合长期投资和稳健交易</p>
+                    <ul class="mode-features">
+                        <li>✅ 低交易风险</li>
+                        <li>✅ 简单易懂</li>
+                        <li>✅ 无需杠杆</li>
+                        <li>✅ 适合新手</li>
+                    </ul>
+                    <div class="mode-selection-indicator">
+                        <div class="radio-circle"></div>
+                        <span>选择此模式</span>
+                    </div>
+                </div>
+
+                <div class="mode-card recommended" data-mode="contract">
+                    <div class="mode-badge">推荐</div>
+                    <div class="mode-icon">⚡</div>
+                    <h3 class="mode-title">合约交易</h3>
+                    <p class="mode-description">支持杠杆，收益放大</p>
+                    <ul class="mode-features">
+                        <li>✅ 支持多空双向</li>
+                        <li>✅ 杠杆放大收益</li>
+                        <li>✅ 灵活配置</li>
+                        <li>✅ 专业工具</li>
+                    </ul>
+                    <div class="mode-selection-indicator">
+                        <div class="radio-circle"></div>
+                        <span>选择此模式</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Action Buttons -->
+        <section class="action-buttons">
+            <button class="btn-secondary" onclick="window.location.href='index.html'">
+                取消
+            </button>
+            <button class="btn-primary" disabled>
+                继续下一步
+            </button>
+        </section>
+    </div>
+</body>
+</html>
